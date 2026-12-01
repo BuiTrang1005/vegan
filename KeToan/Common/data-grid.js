@@ -1,11 +1,15 @@
 class LedgerDataGrid {
-  constructor({ table, rows, columns, rowTemplate, onEdit, onDelete }) {
+  constructor({ table, rows, columns, rowTemplate, onAdd, onEdit, onView, onCopy, onRelated, onDelete }) {
     this.table = typeof table === 'string' ? document.querySelector(table) : table
     if (!this.table) return
     this.rows = rows
     this.columns = columns
     this.rowTemplate = rowTemplate
+    this.onAdd = onAdd
     this.onEdit = onEdit
+    this.onView = onView
+    this.onCopy = onCopy
+    this.onRelated = onRelated
     this.onDelete = onDelete
     this.sort = { key: null, direction: 1 }
     this.hiddenColumns = new Set()
@@ -42,7 +46,7 @@ class LedgerDataGrid {
     document.querySelector('[data-grid-export]')?.addEventListener('click', () => this.exportExcel())
     document.querySelector('[data-grid-report]')?.addEventListener('click', () => this.report())
     document.querySelector('[data-grid-issued]')?.addEventListener('click', () => this.viewIssued())
-    document.querySelector('[data-grid-add]')?.addEventListener('click', () => this.notify('Mở màn hình lập hóa đơn mới.'))
+    document.querySelector('[data-grid-add]')?.addEventListener('click', () => this.onAdd?.())
     document.querySelector('[data-grid-edit]')?.addEventListener('click', () => this.editSelected())
     document.querySelector('[data-grid-delete]')?.addEventListener('click', () => this.deleteSelected())
     document.querySelector('[data-grid-bulk-issued]')?.addEventListener('click', () => this.viewIssued(true))
@@ -74,10 +78,12 @@ class LedgerDataGrid {
   render() {
     const visibleColumns = this.columns.filter((column) => !this.hiddenColumns.has(column.key))
     this.table.querySelector('thead tr').innerHTML = `<th class="check-cell"><input type="checkbox" data-grid-select-all aria-label="Chọn tất cả"></th>${visibleColumns.map((column) => `<th data-key="${column.key}" draggable="true">${column.label}<span class="sort-mark">${this.sort.key === column.key ? (this.sort.direction === 1 ? ' ↑' : ' ↓') : ' ↕'}</span></th>`).join('')}<th>Thao tác</th>`
-    this.tbody.innerHTML = this.filteredRows().map((row) => `<tr data-row-id="${row.id}"><td class="check-cell"><input type="checkbox" data-row-select="${row.id}" ${this.selected.has(row.id) ? 'checked' : ''} aria-label="Chọn ${row.invoice}"></td>${visibleColumns.map((column) => `<td>${column.render ? column.render(row) : row[column.key]}</td>`).join('')}<td class="row-actions"><button class="row-action" data-row-view="${row.id}">Xem</button><button class="row-action" data-row-edit="${row.id}">Sửa</button></td></tr>`).join('') || `<tr><td colspan="${visibleColumns.length + 2}" class="empty-row">Không có dữ liệu phù hợp.</td></tr>`
+    this.tbody.innerHTML = this.filteredRows().map((row) => `<tr data-row-id="${row.id}"><td class="check-cell"><input type="checkbox" data-row-select="${row.id}" ${this.selected.has(row.id) ? 'checked' : ''} aria-label="Chọn ${row.invoice}"></td>${visibleColumns.map((column) => `<td>${column.render ? column.render(row) : row[column.key]}</td>`).join('')}<td class="row-actions"><button class="row-action" data-row-view="${row.id}">Xem</button><button class="row-action" data-row-edit="${row.id}">Sửa</button><button class="row-action" data-row-copy="${row.id}" aria-label="Sao chép hóa đơn ${row.invoice}">Sao chép</button><details class="row-more-actions"><summary aria-label="Chứng từ liên quan">⋯</summary><div class="row-more-menu"><button type="button" data-row-related="payment" data-row-id="${row.id}">Chứng từ thanh toán</button><button type="button" data-row-related="dispatch" data-row-id="${row.id}">Chứng từ xuất bán</button></div></details></td></tr>`).join('') || `<tr><td colspan="${visibleColumns.length + 2}" class="empty-row">Không có dữ liệu phù hợp.</td></tr>`
     this.tbody.querySelectorAll('[data-row-select]').forEach((input) => input.addEventListener('change', () => input.checked ? this.selected.add(input.dataset.rowSelect) : this.selected.delete(input.dataset.rowSelect)))
-    this.tbody.querySelectorAll('[data-row-view]').forEach((button) => button.addEventListener('click', () => this.viewIssued(false, button.dataset.rowView)))
+    this.tbody.querySelectorAll('[data-row-view]').forEach((button) => button.addEventListener('click', () => { const row = this.rows.find((item) => item.id === button.dataset.rowView); this.onView ? this.onView(row) : this.viewIssued(false, button.dataset.rowView) }))
     this.tbody.querySelectorAll('[data-row-edit]').forEach((button) => button.addEventListener('click', () => this.onEdit?.(this.rows.find((row) => row.id === button.dataset.rowEdit))))
+    this.tbody.querySelectorAll('[data-row-copy]').forEach((button) => button.addEventListener('click', () => this.onCopy?.(this.rows.find((row) => row.id === button.dataset.rowCopy))))
+    this.tbody.querySelectorAll('[data-row-related]').forEach((button) => button.addEventListener('click', () => { const row = this.rows.find((item) => item.id === button.dataset.rowId); this.onRelated?.(row, button.dataset.rowRelated); button.closest('details')?.removeAttribute('open') }))
     this.table.querySelectorAll('th[data-key]').forEach((header) => {
       header.addEventListener('click', () => this.sortBy(header.dataset.key))
       header.addEventListener('dragstart', (event) => event.dataTransfer.setData('text/plain', header.dataset.key))
