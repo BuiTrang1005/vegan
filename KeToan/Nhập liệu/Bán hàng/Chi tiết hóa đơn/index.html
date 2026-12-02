@@ -34,12 +34,12 @@
         <p id="detailNotice" class="inv-notice" role="status" aria-live="polite" hidden></p>
 
         <form id="invoiceForm" class="inv-form" novalidate>
-          <section class="inv-card" aria-labelledby="generalHeading">
+          <section class="inv-card inv-card--head" aria-labelledby="generalHeading">
             <div class="inv-card-head">
               <h2 id="generalHeading">Thông tin chính</h2>
               <span class="inv-hint">Ô nền xám tự điền theo khách hàng, không cần nhập</span>
             </div>
-            <div class="inv-grid inv-grid--4">
+            <div class="inv-grid inv-grid--6">
               <div class="field span-2">
                 <label for="customerName">Khách hàng <span class="req" aria-hidden="true">*</span></label>
                 <div class="ac"><input id="customerName" placeholder="Gõ mã, tên hoặc MST để tìm" required></div>
@@ -52,20 +52,19 @@
                 <label for="invoiceDate">Ngày lập <span class="req" aria-hidden="true">*</span></label>
                 <input id="invoiceDate" type="date" required>
               </div>
-
               <div class="field">
                 <label for="customerTax">Mã số thuế</label>
                 <input id="customerTax" readonly tabindex="-1">
-              </div>
-              <div class="field span-2">
-                <label for="customerAddress">Địa chỉ nhận hóa đơn</label>
-                <input id="customerAddress" readonly tabindex="-1">
               </div>
               <div class="field">
                 <label for="invoiceNumber">Số chứng từ</label>
                 <input id="invoiceNumber" readonly tabindex="-1">
               </div>
 
+              <div class="field span-2">
+                <label for="customerAddress">Địa chỉ nhận hóa đơn</label>
+                <input id="customerAddress" readonly tabindex="-1">
+              </div>
               <div class="field">
                 <label for="invoiceType">Loại hóa đơn</label>
                 <div class="ac"><input id="invoiceType" placeholder="Chọn loại hóa đơn"></div>
@@ -99,7 +98,7 @@
           </section>
 
           <div class="inv-workspace">
-            <section class="inv-card" aria-labelledby="itemsHeading">
+            <section class="inv-card inv-items" aria-labelledby="itemsHeading">
               <div class="inv-card-head">
                 <h2 id="itemsHeading">Chi tiết hàng bán</h2>
                 <button type="button" class="inv-add-btn" id="addItem">＋ Thêm hàng</button>
@@ -129,12 +128,17 @@
               </div>
             </section>
 
-            <aside class="inv-side" aria-label="Thanh toán">
-              <section class="inv-card" aria-labelledby="paymentHeading">
+            <aside class="inv-side" aria-label="Thanh toán và tổng tiền">
+              <section class="inv-card inv-payments" aria-labelledby="paymentHeading">
                 <div class="inv-card-head">
                   <h2 id="paymentHeading">Thanh toán</h2>
                   <button type="button" class="inv-add-btn" id="addPayment">＋ Thêm hình thức</button>
                 </div>
+                <div id="paymentRows" class="pay-list"></div>
+                <p class="inv-hint">Một hóa đơn có thể thu bằng nhiều hình thức: chuyển khoản, tiền mặt, đổi điểm, voucher.</p>
+              </section>
+              <section class="inv-card inv-summary" aria-labelledby="summaryHeading">
+                <h2 id="summaryHeading" class="sr-only">Tổng tiền hóa đơn</h2>
                 <div class="sum-list">
                   <div class="sum-line"><span>Cộng tiền hàng</span><b id="sumSubtotal">0 ₫</b></div>
                   <div class="sum-line"><span>Chiết khấu</span><b id="sumDiscount">0 ₫</b></div>
@@ -143,8 +147,6 @@
                   <div class="sum-line"><span>Đã thu</span><b id="sumPaid">0 ₫</b></div>
                   <div class="sum-line" id="sumRemainingRow"><span>Còn phải thu</span><b id="sumRemaining">0 ₫</b></div>
                 </div>
-                <div id="paymentRows" class="pay-list"></div>
-                <p class="inv-hint">Một hóa đơn có thể thu bằng nhiều hình thức: chuyển khoản, tiền mặt, đổi điểm, voucher.</p>
               </section>
             </aside>
           </div>
