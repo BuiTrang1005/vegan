@@ -34,12 +34,12 @@
         <p id="detailNotice" class="inv-notice" role="status" aria-live="polite" hidden></p>
 
         <form id="invoiceForm" class="inv-form" novalidate>
-          <section class="inv-card inv-card--head" aria-labelledby="generalHeading">
+          <section class="inv-card" aria-labelledby="generalHeading">
             <div class="inv-card-head">
               <h2 id="generalHeading">Thông tin chính</h2>
-              <span class="inv-hint">Ô nền xám tự điền theo khách hàng, không cần nhập</span>
+              <span class="inv-hint">Ô nền xám tự điền theo khách hàng hoặc phiếu xuất, không cần nhập</span>
             </div>
-            <div class="inv-grid inv-grid--6">
+            <div class="inv-grid inv-grid--5">
               <div class="field span-2">
                 <label for="customerName">Khách hàng <span class="req" aria-hidden="true">*</span></label>
                 <div class="ac"><input id="customerName" placeholder="Gõ mã, tên hoặc MST để tìm" required></div>
@@ -53,10 +53,6 @@
                 <input id="invoiceDate" type="date" required>
               </div>
               <div class="field">
-                <label for="customerTax">Mã số thuế</label>
-                <input id="customerTax" readonly tabindex="-1">
-              </div>
-              <div class="field">
                 <label for="invoiceNumber">Số chứng từ</label>
                 <input id="invoiceNumber" readonly tabindex="-1">
               </div>
@@ -66,6 +62,10 @@
                 <input id="customerAddress" readonly tabindex="-1">
               </div>
               <div class="field">
+                <label for="customerTax">Mã số thuế</label>
+                <input id="customerTax" readonly tabindex="-1">
+              </div>
+              <div class="field">
                 <label for="invoiceType">Loại hóa đơn</label>
                 <div class="ac"><input id="invoiceType" placeholder="Chọn loại hóa đơn"></div>
               </div>
@@ -73,22 +73,35 @@
                 <label for="salesperson">Nhân viên kinh doanh</label>
                 <div class="ac"><input id="salesperson" placeholder="Chọn nhân viên"></div>
               </div>
-              <div class="field">
-                <label for="warehouse">Kho xuất hàng</label>
-                <div class="ac"><input id="warehouse" placeholder="Chọn kho"></div>
-              </div>
-              <div class="field">
-                <label for="contract">Hợp đồng</label>
-                <div class="ac"><input id="contract" placeholder="Chọn hợp đồng"></div>
-              </div>
 
               <div class="field span-2">
                 <label for="description">Diễn giải</label>
                 <input id="description" placeholder="Nội dung bán hàng">
               </div>
               <div class="field">
+                <label for="contract">Hợp đồng</label>
+                <div class="ac"><input id="contract" placeholder="Chọn hợp đồng"></div>
+              </div>
+              <div class="field">
+                <label for="warehouse">Kho xuất hàng</label>
+                <div class="ac"><input id="warehouse" placeholder="Chọn kho"></div>
+              </div>
+              <div class="field">
                 <label for="paymentTerm">Điều khoản thanh toán</label>
                 <div class="ac"><input id="paymentTerm" placeholder="Chọn điều khoản"></div>
+              </div>
+
+              <div class="field span-2">
+                <label for="dispatchNumber">Phiếu xuất <span class="field-hint">(điền sẵn chi tiết hàng)</span></label>
+                <div class="ac"><input id="dispatchNumber" placeholder="Gõ số phiếu xuất để chọn"></div>
+              </div>
+              <div class="field">
+                <label for="currency">Đồng tiền</label>
+                <div class="ac"><input id="currency" placeholder="Chọn đồng tiền"></div>
+              </div>
+              <div class="field">
+                <label for="exchangeRate">Tỷ giá</label>
+                <input id="exchangeRate" readonly tabindex="-1" value="1">
               </div>
               <div class="field">
                 <label for="dueDate">Ngày đến hạn</label>
@@ -97,68 +110,94 @@
             </div>
           </section>
 
-          <div class="inv-workspace">
-            <section class="inv-card inv-items" aria-labelledby="itemsHeading">
-              <div class="inv-card-head">
+          <section class="inv-card inv-items" aria-labelledby="itemsHeading">
+            <div class="inv-card-head">
+              <div class="inv-card-title">
                 <h2 id="itemsHeading">Chi tiết hàng bán</h2>
+                <span class="inv-hint">Hàng khuyến mãi: tick cột KM, dòng không tính tiền nhưng vẫn tính giá vốn</span>
+              </div>
+              <div class="inv-actions">
+                <button type="button" class="inv-add-btn" id="importExcel">Nhập từ Excel (CSV)</button>
                 <button type="button" class="inv-add-btn" id="addItem">＋ Thêm hàng</button>
+                <input type="file" id="excelFile" accept=".csv,text/csv" hidden>
               </div>
-              <div class="inv-table-wrap">
-                <table class="inv-table">
-                  <caption class="sr-only">Danh sách hàng bán</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Hàng hóa</th>
-                      <th scope="col" class="col-unit">ĐVT</th>
-                      <th scope="col" class="col-quality">Chất lượng</th>
-                      <th scope="col" class="num col-qty">Số lượng</th>
-                      <th scope="col" class="num col-price">Đơn giá</th>
-                      <th scope="col" class="num col-disc">CK %</th>
-                      <th scope="col" class="num col-total">Thành tiền</th>
-                      <th scope="col" class="col-remove"><span class="sr-only">Thao tác</span></th>
-                    </tr>
-                  </thead>
-                  <tbody id="itemRows"></tbody>
-                </table>
+            </div>
+            <div class="inv-table-wrap" id="itemTableWrap">
+              <table class="inv-table">
+                <caption class="sr-only">Chi tiết hàng bán</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="col-item">Hàng hóa</th>
+                    <th scope="col" class="col-unit">ĐVT</th>
+                    <th scope="col" class="col-quality">Chất lượng</th>
+                    <th scope="col" class="col-warehouse">Kho</th>
+                    <th scope="col" class="col-dispatch">Số phiếu xuất</th>
+                    <th scope="col" class="col-order">Số đơn hàng</th>
+                    <th scope="col" class="col-po">PO NPP</th>
+                    <th scope="col" class="num col-qty">Số lượng</th>
+                    <th scope="col" class="num col-price">Đơn giá</th>
+                    <th scope="col" class="num col-fx fx-col">Đơn giá NT</th>
+                    <th scope="col" class="num col-rate">CK %</th>
+                    <th scope="col" class="num col-disc">Tiền CK</th>
+                    <th scope="col" class="num col-sales">CK doanh số</th>
+                    <th scope="col" class="num col-total">Thành tiền</th>
+                    <th scope="col" class="num col-fx fx-col">Thành tiền NT</th>
+                    <th scope="col" class="num col-cost">Giá vốn</th>
+                    <th scope="col" class="num col-cost-total">Tiền vốn</th>
+                    <th scope="col" class="col-promo">KM</th>
+                    <th scope="col" class="col-remove"><span class="sr-only">Thao tác</span></th>
+                  </tr>
+                </thead>
+                <tbody id="itemRows"></tbody>
+              </table>
+            </div>
+            <div class="inv-table-foot">
+              <span>Số dòng <b id="lineCount">0</b></span>
+              <span>Tổng số lượng <b id="quantityTotal">0</b></span>
+              <span>Tiền CK <b id="discountTotal">0 ₫</b></span>
+              <span>CK doanh số <b id="salesDiscountTotal">0 ₫</b></span>
+              <span>Giá vốn <b id="costTotal">0 ₫</b></span>
+              <span class="inv-table-grand">Cộng tiền hàng <b id="subtotal">0 ₫</b></span>
+            </div>
+          </section>
+
+          <div class="inv-bottom">
+            <section class="inv-card inv-payments" aria-labelledby="paymentHeading">
+              <div class="inv-card-head">
+                <div class="inv-card-title">
+                  <h2 id="paymentHeading">Thanh toán</h2>
+                  <span class="inv-hint">Một hóa đơn có thể thu bằng nhiều hình thức. Hiện 5 dòng, cuộn để xem thêm.</span>
+                </div>
+                <button type="button" class="inv-add-btn" id="addPayment">＋ Thêm hình thức</button>
               </div>
-              <div class="inv-table-foot">
-                <span>Tổng số lượng <b id="quantityTotal">0</b></span>
-                <span>Chiết khấu <b id="discountTotal">0 ₫</b></span>
-                <span class="inv-table-grand">Cộng tiền hàng <b id="subtotal">0 ₫</b></span>
+              <div class="pay-head" aria-hidden="true">
+                <span>Hình thức</span><span>Số tiền</span><span>Tài khoản</span><span>Số chứng từ</span><span></span>
               </div>
+              <div id="paymentRows" class="pay-list"></div>
             </section>
 
-            <aside class="inv-side" aria-label="Thanh toán và tổng tiền">
-              <section class="inv-card inv-payments" aria-labelledby="paymentHeading">
-                <div class="inv-card-head">
-                  <h2 id="paymentHeading">Thanh toán</h2>
-                  <button type="button" class="inv-add-btn" id="addPayment">＋ Thêm hình thức</button>
-                </div>
-                <div id="paymentRows" class="pay-list"></div>
-                <p class="inv-hint">Một hóa đơn có thể thu bằng nhiều hình thức: chuyển khoản, tiền mặt, đổi điểm, voucher.</p>
-              </section>
-              <section class="inv-card inv-summary" aria-labelledby="summaryHeading">
-                <h2 id="summaryHeading" class="sr-only">Tổng tiền hóa đơn</h2>
-                <div class="sum-list">
-                  <div class="sum-line"><span>Cộng tiền hàng</span><b id="sumSubtotal">0 ₫</b></div>
-                  <div class="sum-line"><span>Chiết khấu</span><b id="sumDiscount">0 ₫</b></div>
-                  <div class="sum-line"><span>Thuế GTGT</span><b id="sumVat">0 ₫</b></div>
-                  <div class="sum-line sum-line--total"><span>Tổng thanh toán</span><b id="sumGrand">0 ₫</b></div>
-                  <div class="sum-line"><span>Đã thu</span><b id="sumPaid">0 ₫</b></div>
-                  <div class="sum-line" id="sumRemainingRow"><span>Còn phải thu</span><b id="sumRemaining">0 ₫</b></div>
-                </div>
-              </section>
-            </aside>
+            <section class="inv-card inv-summary" aria-labelledby="summaryHeading">
+              <div class="inv-card-head">
+                <h2 id="summaryHeading">Tổng tiền</h2>
+              </div>
+              <div class="sum-list">
+                <div class="sum-line"><span>Cộng tiền hàng</span><b id="sumSubtotal">0 ₫</b></div>
+                <div class="sum-line"><span>Chiết khấu</span><b id="sumDiscount">0 ₫</b></div>
+                <div class="sum-line"><span>Thuế GTGT</span><b id="sumVat">0 ₫</b></div>
+                <div class="sum-line sum-line--total"><span>Tổng thanh toán</span><b id="sumGrand">0 ₫</b></div>
+                <div class="sum-line"><span>Đã thu</span><b id="sumPaid">0 ₫</b></div>
+                <div class="sum-line" id="sumRemainingRow"><span>Còn phải thu</span><b id="sumRemaining">0 ₫</b></div>
+              </div>
+            </section>
           </div>
 
-          <section class="inv-card inv-tabs-card" aria-label="Thông tin khác">
-            <div class="inv-tablist" role="tablist" aria-label="Nhóm thông tin khác">
+          <section class="inv-card inv-tabs-card" aria-label="Thông tin bổ sung">
+            <div class="inv-tablist" role="tablist" aria-label="Nhóm thông tin bổ sung">
               <button type="button" class="inv-tab" role="tab" id="tab-extra" data-tab="extra" aria-controls="panel-extra" aria-selected="true">Bổ sung &amp; công nợ</button>
               <button type="button" class="inv-tab" role="tab" id="tab-accounting" data-tab="accounting" aria-controls="panel-accounting" aria-selected="false" tabindex="-1">Hạch toán</button>
               <button type="button" class="inv-tab" role="tab" id="tab-tax" data-tab="tax" aria-controls="panel-tax" aria-selected="false" tabindex="-1">Khai thuế GTGT</button>
               <button type="button" class="inv-tab" role="tab" id="tab-einvoice" data-tab="einvoice" aria-controls="panel-einvoice" aria-selected="false" tabindex="-1">Hóa đơn điện tử</button>
               <button type="button" class="inv-tab" role="tab" id="tab-documents" data-tab="documents" aria-controls="panel-documents" aria-selected="false" tabindex="-1">Chứng từ liên quan</button>
-              <button type="button" class="inv-tab" role="tab" id="tab-gift" data-tab="gift" aria-controls="panel-gift" aria-selected="false" tabindex="-1">Hàng tặng (<span id="giftCount">0</span>)</button>
             </div>
 
             <div class="inv-tabpanel" role="tabpanel" id="panel-extra" aria-labelledby="tab-extra">
@@ -180,14 +219,6 @@
                   <input id="paymentDays" readonly tabindex="-1">
                 </div>
                 <div class="field">
-                  <label for="purchaseOrder">Số PO</label>
-                  <input id="purchaseOrder" placeholder="Số PO khách hàng">
-                </div>
-                <div class="field">
-                  <label for="orderNumber">Số đơn hàng</label>
-                  <input id="orderNumber" placeholder="Số ĐH">
-                </div>
-                <div class="field">
                   <label for="identityNumber">Số định danh</label>
                   <input id="identityNumber">
                 </div>
@@ -199,13 +230,13 @@
                   <label for="treasuryCode">Số ĐVCQHNS</label>
                   <input id="treasuryCode">
                 </div>
-                <div class="field span-2">
+                <div class="field">
                   <label for="invoiceNote">Ghi chú nội bộ</label>
                   <input id="invoiceNote" placeholder="Ghi chú">
                 </div>
               </div>
 
-              <h3 class="inv-subhead">Công nợ và chiết khấu</h3>
+              <h3 class="inv-subhead">Công nợ</h3>
               <div class="inv-grid inv-grid--4">
                 <div class="field">
                   <label for="discountDays">Hạn chiết khấu</label>
@@ -215,15 +246,7 @@
                   <label for="lateInterest">Lãi suất quá hạn (%)</label>
                   <input id="lateInterest" type="number" min="0" step="0.01" placeholder="0">
                 </div>
-                <div class="field">
-                  <label for="salesDiscountRate">Tỷ lệ CK doanh số (%)</label>
-                  <input id="salesDiscountRate" type="number" min="0" step="0.01" placeholder="0">
-                </div>
-                <div class="field">
-                  <label for="salesDiscountAmount">Chiết khấu bằng tiền</label>
-                  <input id="salesDiscountAmount" type="number" min="0" placeholder="0">
-                </div>
-                <label class="check-field span-2">
+                <label class="check-field">
                   <input id="checkDebt" type="checkbox">
                   Kiểm tra công nợ khi lưu
                 </label>
@@ -231,28 +254,42 @@
             </div>
 
             <div class="inv-tabpanel" role="tabpanel" id="panel-accounting" aria-labelledby="tab-accounting" hidden>
-              <p class="inv-hint">Tài khoản theo nghiệp vụ bán hàng. Tài khoản mặc định được điền sẵn, có thể đổi khi cần.</p>
-              <div class="inv-grid inv-grid--3">
-                <div class="field">
-                  <label for="receivableAccount">Phải thu khách hàng <span class="side-tag">Nợ</span></label>
-                  <div class="ac"><input id="receivableAccount" placeholder="Chọn tài khoản"></div>
+              <div id="accountingForm">
+                <p class="inv-hint">Tài khoản theo nghiệp vụ bán hàng. Tài khoản mặc định được điền sẵn, có thể đổi khi cần.</p>
+                <div class="inv-grid inv-grid--3">
+                  <div class="field">
+                    <label for="receivableAccount">Phải thu khách hàng <span class="side-tag">Nợ</span></label>
+                    <div class="ac"><input id="receivableAccount" placeholder="Chọn tài khoản"></div>
+                  </div>
+                  <div class="field">
+                    <label for="revenueAccount">Doanh thu bán hàng <span class="side-tag">Có</span></label>
+                    <div class="ac"><input id="revenueAccount" placeholder="Chọn tài khoản"></div>
+                  </div>
+                  <div class="field">
+                    <label for="discountAccount">Chiết khấu thương mại <span class="side-tag">Nợ</span></label>
+                    <div class="ac"><input id="discountAccount" placeholder="Chọn tài khoản"></div>
+                  </div>
+                  <div class="field">
+                    <label for="cogsAccount">Giá vốn hàng bán <span class="side-tag">Nợ</span></label>
+                    <div class="ac"><input id="cogsAccount" placeholder="Chọn tài khoản"></div>
+                  </div>
+                  <div class="field">
+                    <label for="vatAccount">Thuế GTGT đầu ra <span class="side-tag">Có</span></label>
+                    <div class="ac"><input id="vatAccount" placeholder="Chọn tài khoản"></div>
+                  </div>
                 </div>
-                <div class="field">
-                  <label for="revenueAccount">Doanh thu bán hàng <span class="side-tag">Có</span></label>
-                  <div class="ac"><input id="revenueAccount" placeholder="Chọn tài khoản"></div>
-                </div>
-                <div class="field">
-                  <label for="discountAccount">Chiết khấu thương mại <span class="side-tag">Nợ</span></label>
-                  <div class="ac"><input id="discountAccount" placeholder="Chọn tài khoản"></div>
-                </div>
-                <div class="field">
-                  <label for="cogsAccount">Giá vốn hàng bán <span class="side-tag">Nợ</span></label>
-                  <div class="ac"><input id="cogsAccount" placeholder="Chọn tài khoản"></div>
-                </div>
-                <div class="field">
-                  <label for="vatAccount">Thuế GTGT đầu ra <span class="side-tag">Có</span></label>
-                  <div class="ac"><input id="vatAccount" placeholder="Chọn tài khoản"></div>
-                </div>
+              </div>
+              <div id="accountingChart" class="t-chart" hidden>
+                <section class="t-side t-side--debit" aria-labelledby="tDebitTitle">
+                  <header class="t-side-title"><h3 id="tDebitTitle">Nợ</h3></header>
+                  <ul class="t-lines" id="tDebit"></ul>
+                  <p class="t-total"><span>Tổng Nợ</span><b id="tDebitTotal">0</b></p>
+                </section>
+                <section class="t-side t-side--credit" aria-labelledby="tCreditTitle">
+                  <header class="t-side-title"><h3 id="tCreditTitle">Có</h3></header>
+                  <ul class="t-lines" id="tCredit"></ul>
+                  <p class="t-total"><span>Tổng Có</span><b id="tCreditTotal">0</b></p>
+                </section>
               </div>
             </div>
 
@@ -315,21 +352,6 @@
                   <input id="shippingDate" type="date">
                 </div>
                 <div class="field">
-                  <label for="currency">Đồng tiền</label>
-                  <div class="ac"><input id="currency" placeholder="Chọn đồng tiền"></div>
-                </div>
-                <div class="field">
-                  <label for="exchangeRate">Tỷ giá</label>
-                  <input id="exchangeRate" readonly tabindex="-1" value="1">
-                </div>
-                <div class="field span-2">
-                  <label for="dispatchNumber">Số phiếu xuất</label>
-                  <div class="inv-einvoice-actions">
-                    <input id="dispatchNumber" readonly tabindex="-1" placeholder="Chưa chọn phiếu xuất">
-                    <button type="button" class="outline" id="chooseDispatch">Chọn phiếu xuất</button>
-                  </div>
-                </div>
-                <div class="field">
                   <span class="field-caption">Hủy hóa đơn</span>
                   <label class="check-field"><input id="cancelInvoice" type="checkbox"> Đánh dấu hủy</label>
                 </div>
@@ -341,31 +363,20 @@
             </div>
 
             <div class="inv-tabpanel" role="tabpanel" id="panel-documents" aria-labelledby="tab-documents" hidden>
-              <div id="relatedDocuments" class="doc-list"></div>
-            </div>
-
-            <div class="inv-tabpanel" role="tabpanel" id="panel-gift" aria-labelledby="tab-gift" hidden>
-              <div class="inv-card-head">
-                <span class="inv-hint">Hàng tặng không tính vào tiền hàng</span>
-                <button type="button" class="inv-add-btn" id="addGift">＋ Thêm hàng tặng</button>
-              </div>
-              <p id="giftEmpty" class="inv-empty">Hóa đơn chưa có hàng tặng kèm.</p>
-              <div class="inv-table-wrap" id="giftTable" hidden>
-                <table class="inv-table">
-                  <caption class="sr-only">Hàng tặng kèm</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Hàng tặng</th>
-                      <th scope="col" class="col-unit">ĐVT</th>
-                      <th scope="col" class="num col-qty">Số lượng</th>
-                      <th scope="col" class="num col-total">Giá trị tham khảo</th>
-                      <th scope="col">Ghi chú</th>
-                      <th scope="col" class="col-remove"><span class="sr-only">Thao tác</span></th>
-                    </tr>
-                  </thead>
-                  <tbody id="giftRows"></tbody>
-                </table>
-              </div>
+              <table class="doc-table">
+                <caption class="sr-only">Chứng từ liên quan đến hóa đơn</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Loại chứng từ</th>
+                    <th scope="col">Số chứng từ</th>
+                    <th scope="col">Ngày</th>
+                    <th scope="col" class="num">Tổng tiền</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col"><span class="sr-only">Thao tác</span></th>
+                  </tr>
+                </thead>
+                <tbody id="relatedDocuments"></tbody>
+              </table>
             </div>
           </section>
         </form>
@@ -403,11 +414,14 @@
     const isView = mode === 'view';
     const isNewInvoice = mode === 'add' || copyMode;
     const Master = window.LedgerMasterData;
+    const INVENTORY_ACCOUNT = { code: '156', name: 'Hàng hóa tồn kho' };
+    const MAX_VISIBLE_ITEM_ROWS = 11;
 
     const numberFormat = new Intl.NumberFormat('vi-VN');
     const money = (value) => numberFormat.format(Math.round(Number(value) || 0));
     const currency = (value) => `${money(value)} ₫`;
     const accountLabel = (account) => `${account.code} · ${account.name}`;
+    const itemLabel = (item) => `${item.code} · ${item.name}`;
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
     const pad = (value) => String(value).padStart(2, '0');
     const toIsoDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -421,6 +435,14 @@
       return `${day}/${month}/${year}`;
     };
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const plainText = (value) => String(value ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase()
+      .trim();
+    const parseNumber = (value) => Number(String(value ?? '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.')) || 0;
     const todayIso = toIsoDate(new Date());
 
     const datasetCache = new Map();
@@ -443,6 +465,12 @@
         { key: 'name', label: 'Tên hàng', width: 'minmax(0, 1fr)' },
         { key: 'unit', label: 'ĐVT', width: '64px' },
         { key: 'price', label: 'Đơn giá', width: '120px', format: money },
+        { key: 'cost', label: 'Giá vốn', width: '120px', format: money },
+      ],
+      dispatches: [
+        { key: 'code', label: 'Số phiếu', width: '130px' },
+        { key: 'name', label: 'Nội dung', width: 'minmax(0, 1fr)' },
+        { key: 'date', label: 'Ngày', width: '100px', format: formatDate },
       ],
       codeName: [
         { key: 'code', label: 'Mã', width: '96px' },
@@ -484,9 +512,23 @@
       ],
     };
 
+    const csvHeaderKeys = {
+      'ma hang': 'itemCode',
+      'chat luong': 'quality',
+      'kho': 'warehouse',
+      'so phieu xuat': 'dispatch',
+      'so don hang': 'order',
+      'po': 'po',
+      'so luong': 'quantity',
+      'don gia': 'price',
+      'ck': 'discount',
+      'ck doanh so': 'salesDiscount',
+      'khuyen mai': 'promo',
+    };
+
     const pickers = {};
     const itemRowsEl = document.getElementById('itemRows');
-    const giftRowsEl = document.getElementById('giftRows');
+    const itemTableWrap = document.getElementById('itemTableWrap');
     const paymentRowsEl = document.getElementById('paymentRows');
     const tabs = [...document.querySelectorAll('.inv-tab')];
     const rowControls = new WeakMap();
@@ -515,7 +557,7 @@
       notice.textContent = message;
       notice.hidden = false;
       window.clearTimeout(noticeTimer);
-      noticeTimer = window.setTimeout(() => { notice.hidden = true; }, 3600);
+      noticeTimer = window.setTimeout(() => { notice.hidden = true; }, 4200);
     }
 
     function rejectField(element, message) {
@@ -543,32 +585,53 @@
       activateTab(next.dataset.tab);
     }
 
-    function taxRate() {
-      return Math.max(0, Number(pickers.vatRate.getValue()?.code ?? 0));
-    }
+    const taxRate = () => Math.max(0, Number(pickers.vatRate.getValue()?.code ?? 0));
+    const currencyRate = () => Number(pickers.currency.getValue()?.rate) || 1;
 
     function paidAmount() {
       return [...paymentRowsEl.querySelectorAll('.pay-amount')].reduce((sum, input) => sum + (Number(input.value) || 0), 0);
     }
 
+    function readItemRow(row) {
+      const quantity = Number(row.querySelector('.item-quantity').value) || 0;
+      const isPromo = row.querySelector('.item-promo').checked;
+      const price = isPromo ? 0 : Number(row.querySelector('.item-price').value) || 0;
+      const rate = clamp(Number(row.querySelector('.item-discount').value) || 0, 0, 100);
+      const gross = quantity * price;
+      const lineDiscount = (gross * rate) / 100;
+      const salesDiscount = clamp(Number(row.querySelector('.item-sales-discount').value) || 0, 0, gross - lineDiscount);
+      return {
+        quantity,
+        price,
+        lineDiscount,
+        salesDiscount,
+        net: gross - lineDiscount - salesDiscount,
+        cost: quantity * (Number(row.dataset.cost) || 0),
+      };
+    }
+
+    function writeItemAmounts(row, line) {
+      const rate = currencyRate();
+      row.querySelector('.item-discount-amount').textContent = money(line.lineDiscount);
+      row.querySelector('.item-total').textContent = money(line.net);
+      row.querySelector('.item-cost-total').textContent = money(line.cost);
+      row.querySelector('.item-price-fx').textContent = money(line.price / rate);
+      row.querySelector('.item-total-fx').textContent = money(line.net / rate);
+    }
+
     function calcTotals() {
-      let quantity = 0;
-      let discount = 0;
-      let subtotal = 0;
+      const totals = { quantity: 0, lineDiscount: 0, salesDiscount: 0, subtotal: 0, cost: 0 };
       itemRowsEl.querySelectorAll('.item-row').forEach((row) => {
-        const quantityValue = Number(row.querySelector('.item-quantity').value) || 0;
-        const price = Number(row.querySelector('.item-price').value) || 0;
-        const rate = clamp(Number(row.querySelector('.item-discount').value) || 0, 0, 100);
-        const gross = quantityValue * price;
-        const discountAmount = (gross * rate) / 100;
-        const net = gross - discountAmount;
-        quantity += quantityValue;
-        discount += discountAmount;
-        subtotal += net;
-        row.querySelector('.item-total').textContent = money(net);
+        const line = readItemRow(row);
+        totals.quantity += line.quantity;
+        totals.lineDiscount += line.lineDiscount;
+        totals.salesDiscount += line.salesDiscount;
+        totals.subtotal += line.net;
+        totals.cost += line.cost;
+        writeItemAmounts(row, line);
       });
-      const vat = (subtotal * taxRate()) / 100;
-      return { quantity, discount, subtotal, vat, grand: subtotal + vat };
+      const vat = (totals.subtotal * taxRate()) / 100;
+      return { ...totals, discount: totals.lineDiscount + totals.salesDiscount, vat, grand: totals.subtotal + vat };
     }
 
     function syncSinglePaymentAmount(grand) {
@@ -577,14 +640,36 @@
       rows[0].querySelector('.pay-amount').value = Math.round(grand);
     }
 
+    function renderTSide(listId, totalId, entries) {
+      document.getElementById(listId).innerHTML = entries.map(([account, amount]) => `
+        <li><span>${escapeHtml(account ? accountLabel(account) : 'Chưa chọn tài khoản')}</span><b>${money(amount)}</b></li>`).join('');
+      showText(totalId, money(entries.reduce((sum, [, amount]) => sum + amount, 0)));
+    }
+
+    function renderTChart(totals) {
+      renderTSide('tDebit', 'tDebitTotal', [
+        [pickers.receivable.getValue(), totals.grand],
+        [pickers.discount.getValue(), totals.discount],
+        [pickers.cogs.getValue(), totals.cost],
+      ]);
+      renderTSide('tCredit', 'tCreditTotal', [
+        [pickers.revenue.getValue(), totals.subtotal + totals.discount],
+        [pickers.vatAccount.getValue(), totals.vat],
+        [INVENTORY_ACCOUNT, totals.cost],
+      ]);
+    }
+
     function updateTotals() {
       const totals = calcTotals();
       syncSinglePaymentAmount(totals.grand);
       const paid = paidAmount();
       const remaining = Math.max(0, totals.grand - paid);
 
+      showText('lineCount', itemRowsEl.children.length);
       showText('quantityTotal', numberFormat.format(totals.quantity));
-      showText('discountTotal', currency(totals.discount));
+      showText('discountTotal', currency(totals.lineDiscount));
+      showText('salesDiscountTotal', currency(totals.salesDiscount));
+      showText('costTotal', currency(totals.cost));
       showText('subtotal', currency(totals.subtotal));
       showText('sumSubtotal', currency(totals.subtotal));
       showText('sumDiscount', currency(totals.discount));
@@ -595,15 +680,13 @@
       document.getElementById('sumRemainingRow').classList.toggle('is-due', remaining > 0);
       setText('vatAmount', currency(totals.vat));
       showText('previewTotal', currency(totals.grand));
+      renderTChart(totals);
+    }
 
-      giftRowsEl.querySelectorAll('.gift-row').forEach((row) => {
-        const quantityValue = Number(row.querySelector('.gift-quantity').value) || 0;
-        row.querySelector('.gift-value').textContent = money(quantityValue * (Number(row.dataset.price) || 0));
-      });
-      const giftCount = giftRowsEl.querySelectorAll('.gift-row').length;
-      showText('giftCount', giftCount);
-      document.getElementById('giftTable').hidden = giftCount === 0;
-      document.getElementById('giftEmpty').hidden = giftCount > 0;
+    function applyCurrency(item) {
+      setText('exchangeRate', numberFormat.format(item?.rate ?? 1));
+      itemTableWrap.classList.toggle('is-fx', (item?.code ?? 'VND') !== 'VND');
+      updateTotals();
     }
 
     function syncPaymentDates() {
@@ -660,66 +743,79 @@
       row.remove();
     }
 
-    async function addItemRow(line = null) {
+    function fillItem(row, item, price) {
+      row.dataset.cost = item.cost ?? 0;
+      row.querySelector('.item-unit').textContent = item.unit;
+      row.querySelector('.item-cost-unit').textContent = money(item.cost);
+      row.querySelector('.item-price').value = price ?? item.price;
+      updateTotals();
+    }
+
+    async function addItemRow(line = {}) {
       const row = document.createElement('tr');
       row.className = 'item-row';
       row.innerHTML = `
-        <td><div class="ac"><input class="item-name" aria-label="Hàng hóa" placeholder="Gõ mã hoặc tên hàng" autocomplete="off"></div></td>
+        <td class="col-item"><div class="ac"><input class="item-name" aria-label="Hàng hóa" placeholder="Gõ mã hoặc tên hàng" autocomplete="off"></div></td>
         <td class="item-unit">—</td>
         <td><div class="ac"><input class="item-quality" aria-label="Chất lượng" placeholder="Chọn" autocomplete="off"></div></td>
-        <td><input class="num item-quantity" type="number" min="0" step="0.01" aria-label="Số lượng" value="${line?.quantity ?? 1}"></td>
-        <td><input class="num item-price" type="number" min="0" aria-label="Đơn giá" value="${line?.price ?? 0}"></td>
-        <td><input class="num item-discount" type="number" min="0" max="100" step="0.1" aria-label="Chiết khấu phần trăm" value="${line?.discount ?? 0}"></td>
+        <td><div class="ac"><input class="item-warehouse" aria-label="Kho xuất" placeholder="Chọn kho" autocomplete="off"></div></td>
+        <td><div class="ac"><input class="item-dispatch" aria-label="Số phiếu xuất" placeholder="Chọn PX" autocomplete="off"></div></td>
+        <td><input class="item-order" aria-label="Số đơn hàng" placeholder="Số ĐH" value="${escapeHtml(line.order ?? '')}"></td>
+        <td><input class="item-po" aria-label="PO của nhà phân phối" placeholder="Số PO" value="${escapeHtml(line.po ?? '')}"></td>
+        <td><input class="num item-quantity" type="number" min="0" step="0.01" aria-label="Số lượng" value="${line.quantity ?? 1}"></td>
+        <td><input class="num item-price" type="number" min="0" aria-label="Đơn giá" value="0"></td>
+        <td class="num fx-col item-price-fx">0</td>
+        <td><input class="num item-discount" type="number" min="0" max="100" step="0.1" aria-label="Tỷ lệ chiết khấu phần trăm" value="${line.discount ?? 0}"></td>
+        <td class="num item-discount-amount">0</td>
+        <td><input class="num item-sales-discount" type="number" min="0" aria-label="Chiết khấu doanh số" value="${line.salesDiscount ?? 0}"></td>
         <td class="num item-total">0</td>
+        <td class="num fx-col item-total-fx">0</td>
+        <td class="num item-cost-unit">0</td>
+        <td class="num item-cost-total">0</td>
+        <td class="col-promo"><label class="promo-toggle"><input type="checkbox" class="item-promo" aria-label="Hàng khuyến mãi"${line.promo ? ' checked' : ''}><span>KM</span></label></td>
         <td><button type="button" class="icon-button remove-item" aria-label="Xóa dòng hàng">×</button></td>`;
       itemRowsEl.append(row);
 
-      const nameAc = new LedgerAutocomplete(row.querySelector('.item-name'), {
-        columns: columns.items,
-        source: listSource('items'),
-        onSelect: (item) => {
-          row.querySelector('.item-unit').textContent = item.unit;
-          row.querySelector('.item-price').value = item.price;
-          updateTotals();
-        },
-      });
-      const qualityAc = new LedgerAutocomplete(row.querySelector('.item-quality'), {
-        columns: columns.codeName,
-        source: listSource('qualities'),
-      });
-      rowControls.set(row, [nameAc, qualityAc]);
+      const controls = [
+        new LedgerAutocomplete(row.querySelector('.item-name'), {
+          columns: columns.items,
+          displayKey: itemLabel,
+          source: listSource('items'),
+          onSelect: (item) => fillItem(row, item),
+        }),
+        new LedgerAutocomplete(row.querySelector('.item-quality'), {
+          columns: columns.codeName,
+          source: listSource('qualities'),
+        }),
+        new LedgerAutocomplete(row.querySelector('.item-warehouse'), {
+          columns: columns.codeName,
+          source: listSource('warehouses'),
+        }),
+        new LedgerAutocomplete(row.querySelector('.item-dispatch'), {
+          columns: columns.dispatches,
+          displayKey: 'code',
+          source: listSource('dispatches'),
+          onSelect: (dispatch) => {
+            row.querySelector('.item-order').value = dispatch.orderNumber ?? '';
+            row.querySelector('.item-po').value = dispatch.po ?? '';
+          },
+        }),
+      ];
+      rowControls.set(row, controls);
+      const [nameAc, qualityAc, warehouseAc, dispatchAc] = controls;
 
-      if (line) {
-        const [item, quality] = await Promise.all([findByCode('items', line.itemCode), findByCode('qualities', line.quality)]);
-        nameAc.setValue(item);
-        qualityAc.setValue(quality);
-        row.querySelector('.item-unit').textContent = item?.unit ?? '—';
-      }
+      const [item, quality, warehouse, dispatch] = await Promise.all([
+        line.itemCode ? findByCode('items', line.itemCode) : null,
+        line.quality ? findByCode('qualities', line.quality) : null,
+        line.warehouse ? findByCode('warehouses', line.warehouse) : pickers.warehouse.getValue(),
+        line.dispatch ? findByCode('dispatches', line.dispatch) : null,
+      ]);
+      nameAc.setValue(item);
+      if (item) fillItem(row, item, line.price);
+      qualityAc.setValue(quality);
+      warehouseAc.setValue(warehouse);
+      dispatchAc.setValue(dispatch);
       updateTotals();
-      return row;
-    }
-
-    function addGiftRow() {
-      const row = document.createElement('tr');
-      row.className = 'gift-row';
-      row.innerHTML = `
-        <td><div class="ac"><input class="gift-name" aria-label="Hàng tặng" placeholder="Gõ mã hoặc tên hàng" autocomplete="off"></div></td>
-        <td class="gift-unit">—</td>
-        <td><input class="num gift-quantity" type="number" min="0" step="0.01" value="1" aria-label="Số lượng hàng tặng"></td>
-        <td class="num gift-value">0</td>
-        <td><input class="gift-note" aria-label="Ghi chú hàng tặng" placeholder="Ghi chú"></td>
-        <td><button type="button" class="icon-button remove-gift" aria-label="Xóa hàng tặng">×</button></td>`;
-      giftRowsEl.append(row);
-      const giftAc = new LedgerAutocomplete(row.querySelector('.gift-name'), {
-        columns: columns.items,
-        source: listSource('items'),
-        onSelect: (item) => {
-          row.dataset.price = item.price;
-          row.querySelector('.gift-unit').textContent = item.unit;
-          updateTotals();
-        },
-      });
-      rowControls.set(row, [giftAc]);
       return row;
     }
 
@@ -728,19 +824,14 @@
       row.className = 'pay-row';
       row.dataset.auto = String(auto);
       row.innerHTML = `
-        <div class="pay-row-main">
-          <div class="field"><label>Hình thức</label><div class="ac"><input class="pay-method" aria-label="Hình thức thanh toán" placeholder="Chọn hình thức" autocomplete="off"></div></div>
-          <div class="field"><label>Số tiền</label><input class="num pay-amount" type="number" min="0" aria-label="Số tiền thanh toán" value="${Number(payment.amount) || 0}"></div>
-          <button type="button" class="icon-button remove-payment" aria-label="Xóa hình thức thanh toán">×</button>
+        <div class="ac"><input class="pay-method" aria-label="Hình thức thanh toán" placeholder="Chọn hình thức" autocomplete="off"></div>
+        <input class="num pay-amount" type="number" min="0" aria-label="Số tiền thanh toán" value="${Number(payment.amount) || 0}">
+        <div class="ac"><input class="pay-account" aria-label="Tài khoản thanh toán" placeholder="Chọn TK" autocomplete="off"></div>
+        <div class="pay-reference-wrap">
+          <input class="pay-reference" aria-label="Số chứng từ" placeholder="Số UNC, số phiếu" value="${escapeHtml(payment.reference ?? '')}">
+          <div class="ac pay-voucher" hidden><input class="pay-voucher-input" aria-label="Voucher hoặc điểm" placeholder="Chọn voucher" autocomplete="off"></div>
         </div>
-        <div class="pay-row-sub">
-          <div class="field"><label>Tài khoản</label><div class="ac"><input class="pay-account" aria-label="Tài khoản thanh toán" placeholder="Chọn TK" autocomplete="off"></div></div>
-          <div class="field">
-            <label>Số chứng từ</label>
-            <input class="pay-reference" aria-label="Số chứng từ" placeholder="Số UNC, số phiếu" value="${escapeHtml(payment.reference ?? '')}">
-            <div class="ac pay-voucher" hidden><input class="pay-voucher-input" aria-label="Voucher hoặc điểm" placeholder="Chọn voucher" autocomplete="off"></div>
-          </div>
-        </div>`;
+        <button type="button" class="icon-button remove-payment" aria-label="Xóa hình thức thanh toán">×</button>`;
       paymentRowsEl.append(row);
 
       const amountInput = row.querySelector('.pay-amount');
@@ -793,20 +884,114 @@
       return row;
     }
 
+    async function applyDispatch(dispatch) {
+      const customer = pickers.customer.getValue();
+      if (customer && customer.code !== dispatch.customerCode && !window.confirm('Phiếu xuất này thuộc khách hàng khác. Vẫn điền chi tiết từ phiếu này?')) {
+        pickers.dispatch.setValue(null);
+        return;
+      }
+      if (!customer) {
+        const linkedCustomer = await findByCode('customers', dispatch.customerCode);
+        if (linkedCustomer) {
+          pickers.customer.setValue(linkedCustomer);
+          await applyCustomer(linkedCustomer, false);
+        }
+      }
+      await Promise.all([
+        pickByCode('warehouse', 'warehouses', dispatch.warehouse),
+        pickByCode('salesperson', 'employees', dispatch.salesperson),
+        pickByCode('contract', 'contracts', dispatch.contract),
+      ]);
+
+      const rows = [...itemRowsEl.querySelectorAll('.item-row')];
+      const hasContent = rows.some((row) => rowControls.get(row)[0].getValue());
+      if (hasContent && !window.confirm(`Thay thế chi tiết hiện tại bằng ${dispatch.lines.length} dòng từ ${dispatch.code}?`)) return;
+      rows.forEach(removeRow);
+      for (const line of dispatch.lines) {
+        await addItemRow({ ...line, dispatch: dispatch.code, order: dispatch.orderNumber, po: dispatch.po });
+      }
+      setNotice(`Đã điền ${dispatch.lines.length} dòng hàng từ ${dispatch.code}.`);
+    }
+
+    function parseCsv(text) {
+      const content = text.replace(/^\uFEFF/, '');
+      const [firstLine = ''] = content.split(/\r?\n/);
+      const delimiter = firstLine.includes(';') ? ';' : ',';
+      return content.split(/\r?\n/).filter((line) => line.trim()).map((line) => {
+        const cells = [];
+        let cell = '';
+        let quoted = false;
+        for (const char of line) {
+          if (char === '"') quoted = !quoted;
+          else if (char === delimiter && !quoted) {
+            cells.push(cell.trim());
+            cell = '';
+          } else cell += char;
+        }
+        cells.push(cell.trim());
+        return cells;
+      });
+    }
+
+    async function importItemsFromCsv(file) {
+      const [header = [], ...body] = parseCsv(await file.text());
+      const keys = header.map((cell) => csvHeaderKeys[plainText(cell)] ?? null);
+      if (!keys.includes('itemCode')) {
+        setNotice('File cần có cột "Mã hàng" ở dòng đầu tiên. Lưu Excel dưới dạng CSV rồi nhập lại.');
+        return;
+      }
+
+      [...itemRowsEl.querySelectorAll('.item-row')]
+        .filter((row) => !rowControls.get(row)[0].getValue())
+        .forEach(removeRow);
+
+      let imported = 0;
+      let skipped = 0;
+      for (const cells of body) {
+        const values = Object.fromEntries(keys.flatMap((key, index) => (key ? [[key, cells[index] ?? '']] : [])));
+        if (!values.itemCode) continue;
+        if (!(await findByCode('items', values.itemCode))) {
+          skipped += 1;
+          continue;
+        }
+        await addItemRow({
+          itemCode: values.itemCode,
+          quality: values.quality,
+          warehouse: values.warehouse,
+          dispatch: values.dispatch,
+          order: values.order,
+          po: values.po,
+          quantity: parseNumber(values.quantity) || 1,
+          price: values.price ? parseNumber(values.price) : undefined,
+          discount: parseNumber(values.discount),
+          salesDiscount: parseNumber(values.salesDiscount),
+          promo: ['1', 'x', 'co', 'yes'].includes(plainText(values.promo)),
+        });
+        imported += 1;
+      }
+      setNotice(`Đã nhập ${imported} dòng hàng.${skipped ? ` Bỏ qua ${skipped} dòng có mã hàng không tồn tại.` : ''}`);
+    }
+
     function buildRelatedDocuments() {
-      const savedNumber = document.getElementById('invoiceNumber').value;
+      const number = document.getElementById('invoiceNumber').value;
+      const date = formatDate(document.getElementById('invoiceDate').value);
+      const total = calcTotals().grand;
+      const paid = paidAmount();
+      const pending = isNewInvoice;
       const documents = [
-        { title: 'Chứng từ xuất bán', code: `PXK-${savedNumber}`, status: 'Đã ghi sổ' },
-        { title: 'Chứng từ thanh toán', code: `UNC-${savedNumber}`, status: 'Đã đối chiếu' },
-        { title: 'Bù trừ công nợ', code: `BTCN-${savedNumber}`, status: 'Đã hoàn tất' },
+        { title: 'Chứng từ xuất bán', code: `PXK-${number}`, amount: total, status: 'Đã ghi sổ' },
+        { title: 'Chứng từ thanh toán', code: `UNC-${number}`, amount: paid, status: 'Đã đối chiếu' },
+        { title: 'Bù trừ công nợ', code: `BTCN-${number}`, amount: Math.min(paid, total), status: 'Đã hoàn tất' },
       ];
-      const pending = !savedNumber;
       document.getElementById('relatedDocuments').innerHTML = documents.map((doc) => `
-        <article class="doc-row">
-          <div class="doc-copy"><b>${doc.title}</b><span>${pending ? 'Sẽ tạo khi lưu hóa đơn' : doc.code}</span></div>
-          <span class="doc-status${pending ? ' is-pending' : ''}">${pending ? 'Chưa lập' : doc.status}</span>
-          <button type="button" class="text-button" data-doc="${doc.title}" ${pending ? 'disabled' : ''}>Xem</button>
-        </article>`).join('');
+        <tr>
+          <th scope="row">${escapeHtml(doc.title)}</th>
+          <td>${pending ? 'Sẽ tạo khi lưu' : escapeHtml(doc.code)}</td>
+          <td>${pending ? '—' : date}</td>
+          <td class="num">${pending ? '—' : currency(doc.amount)}</td>
+          <td><span class="doc-status${pending ? ' is-pending' : ''}">${pending ? 'Chưa lập' : doc.status}</span></td>
+          <td><button type="button" class="text-button" data-doc="${escapeHtml(doc.title)}" ${pending ? 'disabled' : ''}>Xem</button></td>
+        </tr>`).join('');
     }
 
     async function loadInvoice() {
@@ -857,6 +1042,8 @@
       showText('modeBadge', badges[key]);
       document.getElementById('saveInvoice').hidden = isView;
       document.getElementById('deleteInvoice').hidden = mode !== 'edit';
+      document.getElementById('accountingForm').hidden = isView;
+      document.getElementById('accountingChart').hidden = !isView;
       setFormReadOnly(isView);
     }
 
@@ -893,9 +1080,9 @@
       const row = event.target.closest('.item-row');
       if (!row) return;
       event.preventDefault();
-      const fields = [...row.querySelectorAll('input')];
+      const fields = [...row.querySelectorAll('input:not([type="checkbox"])')];
       const index = fields.indexOf(event.target);
-      if (index < fields.length - 1) {
+      if (index >= 0 && index < fields.length - 1) {
         fields[index + 1].focus();
         return;
       }
@@ -906,6 +1093,10 @@
     createPicker('customer', 'customerName', 'customers', columns.customers, {
       onSelect: (customer) => applyCustomer(customer, true),
       onClear: clearCustomerFields,
+    });
+    createPicker('dispatch', 'dispatchNumber', 'dispatches', columns.dispatches, {
+      displayKey: 'code',
+      onSelect: applyDispatch,
     });
     createPicker('invoiceType', 'invoiceType', 'invoiceTypes', columns.codeName);
     createPicker('transactionType', 'transactionType', 'transactionTypes', columns.codeName);
@@ -936,7 +1127,7 @@
     });
     createPicker('currency', 'currency', 'currencies', columns.currencies, {
       displayKey: 'code',
-      onSelect: (item) => setText('exchangeRate', numberFormat.format(item.rate)),
+      onSelect: applyCurrency,
     });
 
     document.getElementById('invoiceDate').addEventListener('change', syncPaymentDates);
@@ -951,24 +1142,24 @@
       const row = await addItemRow();
       row.querySelector('.item-name').focus();
     });
-    itemRowsEl.addEventListener('input', updateTotals);
+    document.getElementById('importExcel').addEventListener('click', () => document.getElementById('excelFile').click());
+    document.getElementById('excelFile').addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (file) importItemsFromCsv(file);
+    });
+    itemRowsEl.addEventListener('input', (event) => {
+      if (event.target.type === 'number') updateTotals();
+    });
+    itemRowsEl.addEventListener('change', (event) => {
+      if (!event.target.matches('.item-promo')) return;
+      event.target.closest('.item-row').classList.toggle('is-promo', event.target.checked);
+      updateTotals();
+    });
     itemRowsEl.addEventListener('keydown', moveToNextItemField);
     itemRowsEl.addEventListener('click', (event) => {
       const row = event.target.closest('.item-row');
       if (!row || !event.target.closest('.remove-item')) return;
-      removeRow(row);
-      updateTotals();
-    });
-
-    document.getElementById('addGift').addEventListener('click', () => {
-      activateTab('gift');
-      addGiftRow().querySelector('.gift-name').focus();
-      updateTotals();
-    });
-    giftRowsEl.addEventListener('input', updateTotals);
-    giftRowsEl.addEventListener('click', (event) => {
-      const row = event.target.closest('.gift-row');
-      if (!row || !event.target.closest('.remove-gift')) return;
       removeRow(row);
       updateTotals();
     });
@@ -997,7 +1188,6 @@
       showEInvoice();
     });
     document.getElementById('previewEInvoice').addEventListener('click', showEInvoice);
-    document.getElementById('chooseDispatch').addEventListener('click', () => setNotice('Chọn phiếu xuất bán để liên kết với hóa đơn điện tử.'));
     document.getElementById('relatedDocuments').addEventListener('click', (event) => {
       const button = event.target.closest('[data-doc]');
       if (button) setNotice(`Đang mở ${button.dataset.doc} ở bản xem trước.`);
@@ -1024,6 +1214,7 @@
         pickByCode('vatAccount', 'accounts', '33311'),
         pickByCode('currency', 'currencies', 'VND'),
       ]);
+      applyCurrency(pickers.currency.getValue());
       const template = await pickByCode('template', 'invoiceForms', '01GTKT0/001');
       setText('invoiceSymbol', template?.symbol ?? '');
       await loadInvoice();

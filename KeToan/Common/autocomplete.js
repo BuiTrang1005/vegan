@@ -33,7 +33,7 @@
       this.activeIndex = -1;
       this.isOpen = false;
       this.id = `ledger-ac-${++instanceCount}`;
-      this.panel = this.createPanel();
+      this.panel = null;
       this.reposition = () => {
         if (this.isOpen) this.place();
       };
@@ -70,13 +70,14 @@
       input.addEventListener('input', () => this.handleInput());
       input.addEventListener('keydown', (event) => this.handleKeydown(event));
       input.addEventListener('blur', () => this.handleBlur());
-      window.addEventListener('scroll', this.reposition, true);
-      window.addEventListener('resize', this.reposition);
     }
 
     async open() {
       if (openInstance && openInstance !== this) openInstance.close();
       openInstance = this;
+      this.panel ??= this.createPanel();
+      window.addEventListener('scroll', this.reposition, true);
+      window.addEventListener('resize', this.reposition);
       this.isOpen = true;
       this.panel.hidden = false;
       this.input.setAttribute('aria-expanded', 'true');
@@ -94,6 +95,8 @@
       this.isOpen = false;
       this.activeIndex = -1;
       this.panel.hidden = true;
+      window.removeEventListener('scroll', this.reposition, true);
+      window.removeEventListener('resize', this.reposition);
       this.input.setAttribute('aria-expanded', 'false');
       this.input.removeAttribute('aria-activedescendant');
       if (openInstance === this) openInstance = null;
@@ -246,9 +249,7 @@
 
     destroy() {
       this.close();
-      window.removeEventListener('scroll', this.reposition, true);
-      window.removeEventListener('resize', this.reposition);
-      this.panel.remove();
+      this.panel?.remove();
     }
   }
 

@@ -8,12 +8,12 @@
   ];
 
   const items = [
-    { code: 'VT001', name: 'Máy đóng gói tự động', unit: 'Bộ', price: 6225000000 },
-    { code: 'VT002', name: 'Vật tư bảo trì dây chuyền', unit: 'Bộ', price: 1200000000 },
-    { code: 'VT003', name: 'Hạt nhựa nguyên sinh HDP', unit: 'Tấn', price: 1196666667 },
-    { code: 'VT004', name: 'Thiết bị điện công nghiệp', unit: 'Lô', price: 2000000000 },
-    { code: 'VT005', name: 'Băng tải thép không gỉ', unit: 'Mét', price: 4500000 },
-    { code: 'VT006', name: 'Động cơ điện 5,5kW', unit: 'Cái', price: 18500000 },
+    { code: 'VT001', name: 'Máy đóng gói tự động', unit: 'Bộ', price: 6225000000, cost: 5000000000 },
+    { code: 'VT002', name: 'Vật tư bảo trì dây chuyền', unit: 'Bộ', price: 1200000000, cost: 900000000 },
+    { code: 'VT003', name: 'Hạt nhựa nguyên sinh HDP', unit: 'Tấn', price: 1196666667, cost: 950000000 },
+    { code: 'VT004', name: 'Thiết bị điện công nghiệp', unit: 'Lô', price: 2000000000, cost: 1500000000 },
+    { code: 'VT005', name: 'Băng tải thép không gỉ', unit: 'Mét', price: 4500000, cost: 3000000 },
+    { code: 'VT006', name: 'Động cơ điện 5,5kW', unit: 'Cái', price: 18500000, cost: 13000000 },
   ];
 
   const datasets = {
@@ -60,6 +60,7 @@
       { code: '5211', name: 'Chiết khấu thương mại' },
       { code: '632', name: 'Giá vốn hàng bán' },
       { code: '33311', name: 'Thuế GTGT đầu ra' },
+      { code: '156', name: 'Hàng hóa tồn kho' },
     ],
     paymentMethods: [
       { code: 'CK', name: 'Chuyển khoản', account: '1121', refType: 'bank' },
@@ -71,6 +72,11 @@
       { code: 'VC-2024-108', name: 'Voucher khách hàng thân thiết', type: 'VOUCHER', value: 2050000000 },
       { code: 'VC-2024-112', name: 'Voucher chương trình Q4', type: 'VOUCHER', value: 500000000 },
       { code: 'DP-2024-0456', name: 'Quy đổi 12.000 điểm', type: 'DIEM', value: 120000000 },
+    ],
+    dispatches: [
+      { code: 'PXK-2411-001', name: 'Xuất bán máy đóng gói · Mitsubishi', date: '2024-12-01', customerCode: 'KH00012', warehouse: 'K01', salesperson: 'NV001', contract: 'HĐ-2024-018', orderNumber: 'DH-2411-018', po: 'PO-MIT-0091', lines: [{ itemCode: 'VT001', quality: 'A', quantity: 2 }] },
+      { code: 'PXK-2411-002', name: 'Xuất vật tư bảo trì · Kinh Bắc', date: '2024-12-02', customerCode: 'KH00019', warehouse: 'K02', salesperson: 'NV002', contract: 'HĐ-2024-026', orderNumber: 'DH-2411-026', po: 'PO-KBA-0333', lines: [{ itemCode: 'VT002', quality: 'A', quantity: 4 }, { itemCode: 'VT006', quality: 'A', quantity: 6 }] },
+      { code: 'PXK-2411-003', name: 'Xuất hạt nhựa · Bình Sơn', date: '2024-12-03', customerCode: 'KH00031', warehouse: 'K03', salesperson: 'NV003', contract: 'HĐ-2024-031', orderNumber: 'DH-2411-031', po: '', lines: [{ itemCode: 'VT003', quality: 'B', quantity: 3 }] },
     ],
     paymentTerms: [
       { code: 'T0', name: 'Thanh toán ngay', paymentDays: 0, discountDays: 0 },
