@@ -998,18 +998,14 @@
     }
 
     async function loadInvoice() {
-      if (mode === 'add' && !copyMode) {
-        setText('invoiceNumber', Master.nextInvoiceNumber());
-        setText('invoiceDate', todayIso);
-        syncPaymentDates();
-        await addItemRow();
-        return;
-      }
-
-      const source = Master.getInvoice(params.get('id') || '1') ?? Master.getInvoice('1');
+      const isNewDraft = mode === 'add' && !copyMode;
+      const source = isNewDraft
+        ? Master.getInvoice('1')
+        : (Master.getInvoice(params.get('id') || '1') ?? Master.getInvoice('1'));
       const invoice = copyMode ? { ...source, number: '', payments: [] } : source;
-      setText('invoiceNumber', copyMode ? Master.nextInvoiceNumber() : invoice.number);
-      setText('invoiceDate', copyMode ? todayIso : invoice.date);
+      const takesNewNumber = isNewDraft || copyMode;
+      setText('invoiceNumber', takesNewNumber ? Master.nextInvoiceNumber() : invoice.number);
+      setText('invoiceDate', takesNewNumber ? todayIso : invoice.date);
 
       const customer = await findByCode('customers', invoice.customerCode);
       if (customer) {
