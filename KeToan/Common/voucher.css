@@ -1,0 +1,137 @@
+.sub-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding-left: 30px;
+}
+
+.sub-nav a {
+  display: block;
+  padding: 6px 10px;
+  color: #4c5b72;
+  font-size: 12px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.sub-nav a:hover {
+  background: #f2f6fd;
+  color: #234b91;
+}
+
+.sub-nav a[aria-current='page'] {
+  background: #e8effb;
+  color: #234b91;
+  font-weight: 600;
+}
+
+.sub-nav a:focus-visible {
+  outline: 2px solid #315bb1;
+  outline-offset: 1px;
+}
+
+.voucher-description {
+  margin: 4px 0 0;
+  color: #4c5b72;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.voucher-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.voucher-types a {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #cdd6e3;
+  background: #fff;
+  color: #3b4a61;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.voucher-types a:hover {
+  background: #f2f6fd;
+  color: #234b91;
+}
+
+.voucher-types a[aria-current='page'] {
+  background: #315bb1;
+  border-color: #315bb1;
+  color: #fff;
+}
+
+.voucher-types a:focus-visible {
+  outline: 2px solid #315bb1;
+  outline-offset: 2px;
+}
+
+.voucher-page select {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #cdd6e3;
+  background: #fff;
+  color: #1d2a3f;
+  font: inherit;
+  font-size: 12px;
+}
+
+.voucher-page select:disabled {
+  background: #f5f7fa;
+  color: #3b4a61;
+  cursor: not-allowed;
+}
+
+.voucher-page select:focus-visible {
+  outline: 2px solid #315bb1;
+  outline-offset: 1px;
+}
+
+.voucher-page .inv-table select {
+  height: 30px;
+}
+
+.voucher-page .inv-table .col-lot {
+  width: 96px;
+}
+
+.voucher-page .inv-table .col-date {
+  width: 120px;
+}
+
+.voucher-page .line-empty {
+  padding: 16px;
+  color: #4c5b72;
+  text-align: center;
+}
+
+.voucher-page .attachment-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #dfe6f0;
+}
+
+.voucher-page .attachment-list {
+  margin: 0;
+  padding-left: 18px;
+  color: #3b4a61;
+  font-size: 12px;
+}
+
+.inv-notice[data-tone='error'] {
+  border-left-color: #bd4d48;
+  background: #fdf1f0;
+  color: #8f2f2b;
+}
