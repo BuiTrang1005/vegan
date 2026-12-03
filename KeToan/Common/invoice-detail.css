@@ -138,6 +138,39 @@
   grid-column: span 2;
 }
 
+.field-action {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.field-action > .ac {
+  flex: 1;
+  min-width: 0;
+}
+
+.field-action-btn {
+  flex: none;
+  padding: 0 12px;
+  border: 1px solid #c5d2e6;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #315bb1;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.field-action-btn:hover {
+  background: #f1f5fb;
+}
+
+.field-action-btn:focus-visible {
+  outline: 2px solid #315bb1;
+  outline-offset: 2px;
+}
+
 .field {
   display: flex;
   flex-direction: column;

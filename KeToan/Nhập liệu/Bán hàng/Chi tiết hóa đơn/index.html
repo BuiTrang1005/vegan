@@ -93,7 +93,10 @@
 
               <div class="field span-2">
                 <label for="dispatchNumber">Phiếu xuất <span class="field-hint">(điền sẵn chi tiết hàng)</span></label>
-                <div class="ac"><input id="dispatchNumber" placeholder="Gõ số phiếu xuất để chọn"></div>
+                <div class="field-action">
+                  <div class="ac"><input id="dispatchNumber" placeholder="Gõ số phiếu xuất để chọn"></div>
+                  <button type="button" id="chooseDispatch" class="field-action-btn">Chọn phiếu xuất</button>
+                </div>
               </div>
               <div class="field">
                 <label for="currency">Đồng tiền</label>
@@ -1099,6 +1102,12 @@
       onSelect: applyDispatch,
     });
     createPicker('invoiceType', 'invoiceType', 'invoiceTypes', columns.codeName);
+
+  document.getElementById('chooseDispatch').addEventListener('click', () => {
+    const dispatchInput = document.getElementById('dispatchNumber');
+    dispatchInput.focus();
+    if (!pickers.dispatch.isOpen) pickers.dispatch.open();
+  });
     createPicker('transactionType', 'transactionType', 'transactionTypes', columns.codeName);
     createPicker('branch', 'branch', 'branches', columns.codeName);
     createPicker('department', 'department', 'departments', columns.codeName);
