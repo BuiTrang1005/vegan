@@ -1,8 +1,8 @@
 .invoice-detail-page {
+  --inv-row-h: 40px;
+  --inv-field-row: 58px;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 100px);
-  min-height: 600px;
   padding-bottom: 12px;
   color: #1d2a3f;
 }
@@ -68,20 +68,16 @@
 
 .inv-form {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  min-height: 0;
 }
 
 .inv-workspace {
   display: grid;
-  flex: 1;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 10px;
   min-width: 0;
-  min-height: 0;
 }
 
 .inv-card {
@@ -247,8 +243,7 @@
 }
 
 .inv-table-wrap {
-  flex: 1;
-  min-height: 0;
+  max-height: calc(var(--inv-row-h) * 10 + 32px);
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid #e3e9f2;
@@ -365,15 +360,10 @@
 
 .inv-payments {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 0;
 }
 
 .inv-payments .pay-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
   padding-right: 2px;
 }
 
@@ -384,10 +374,7 @@
 .inv-tabs-card {
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
-  height: 240px;
   padding: 0;
-  min-height: 0;
 }
 
 .inv-tablist {
@@ -423,8 +410,7 @@
 }
 
 .inv-tabpanel {
-  flex: 1;
-  min-height: 0;
+  max-height: calc(var(--inv-field-row) * 5 + 20px);
   overflow-y: auto;
   padding: 10px 12px;
 }
@@ -615,34 +601,8 @@
 }
 
 @media (max-width: 1180px) {
-  .invoice-detail-page {
-    height: auto;
-    min-height: 0;
-  }
-
   .inv-workspace {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .inv-items .inv-table-wrap {
-    flex: none;
-    max-height: 56vh;
-  }
-
-  .inv-payments {
-    flex: none;
-  }
-
-  .inv-payments .pay-list {
-    overflow: visible;
-  }
-
-  .inv-tabs-card {
-    height: auto;
-  }
-
-  .inv-tabpanel {
-    overflow: visible;
   }
 }
 
