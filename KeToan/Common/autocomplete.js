@@ -60,7 +60,6 @@
       input.setAttribute('role', 'combobox');
       input.setAttribute('aria-autocomplete', 'list');
       input.setAttribute('aria-expanded', 'false');
-      input.setAttribute('aria-controls', this.panel.id);
       input.setAttribute('autocomplete', 'off');
       input.addEventListener('focus', () => {
         input.select();
@@ -80,6 +79,7 @@
       window.addEventListener('resize', this.reposition);
       this.isOpen = true;
       this.panel.hidden = false;
+      this.input.setAttribute('aria-controls', this.panel.id);
       this.input.setAttribute('aria-expanded', 'true');
       if (!this.items || !this.cache) {
         this.renderMessage('Đang tải dữ liệu...');
