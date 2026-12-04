@@ -28,27 +28,38 @@
         <nav class="voucher-types" aria-label="Loại chứng từ bán hàng" id="typeNav"></nav>
 
         <section class="filter-panel" aria-labelledby="filterHeading">
-          <div class="filter-title">
-            <div><span class="crumb">BỘ LỌC DANH SÁCH</span><h2 id="filterHeading">Tra cứu chứng từ</h2></div>
-            <span class="filter-count" id="resultCount"></span>
-          </div>
           <form id="voucherFilter" class="voucher-filter">
-            <div class="filter-grid">
-              <label>Tìm số chứng từ<input id="voucherSearch" type="search" placeholder="Nhập số chứng từ…"></label>
-              <label>Từ ngày<input id="dateFrom" type="date"></label>
-              <label>Đến ngày<input id="dateTo" type="date"></label>
-              <label>Giá trị từ (₫)<input id="amountFrom" type="number" min="0" step="any" placeholder="0"></label>
-              <label>Giá trị đến (₫)<input id="amountTo" type="number" min="0" step="any" placeholder="Không giới hạn"></label>
+            <div class="filter-title">
+              <div><span class="crumb">BỘ LỌC DANH SÁCH</span><h2 id="filterHeading">Tra cứu chứng từ</h2></div>
+              <span class="filter-count" id="resultCount"></span>
+            </div>
+            <div class="quick-filters">
+              <label>Tìm số chứng từ<input id="voucherSearch" type="search" placeholder="Nhập số chứng từ…" aria-label="Tìm theo số chứng từ"></label>
               <label><span id="partnerFilterLabel">Đối tượng</span><select id="partnerFilter"><option value="">Tất cả</option></select></label>
               <label>Trạng thái<select id="statusFilter"><option value="">Tất cả</option></select></label>
-            </div>
-            <div class="filter-grid filter-grid--type" id="typeFilters" aria-label="Điều kiện riêng của loại chứng từ"></div>
-            <div class="filter-actions">
-              <button type="reset" class="outline">Xóa điều kiện</button>
               <button class="primary filter-submit" type="submit">⌕ Tìm kiếm</button>
+              <button class="advanced-toggle" id="advancedToggle" type="button" aria-expanded="false" aria-controls="advancedFilters"><span class="toggle-chevron" aria-hidden="true">⌄</span><span>Lọc chuyên sâu</span><kbd>Alt + Shift + F</kbd></button>
             </div>
+            <div class="advanced-filters" id="advancedFilters" hidden>
+              <div class="advanced-heading">
+                <div><b>Điều kiện lọc chuyên sâu</b><span>Thêm từng điều kiện cần lọc; điều kiện đã nhập sẽ được ghim bên dưới</span></div>
+                <button id="resetFilters" type="reset">Xóa điều kiện</button>
+              </div>
+              <div class="condition-builder">
+                <label class="condition-picker-label" for="conditionPicker">Thêm điều kiện lọc</label>
+                <div class="condition-picker-row">
+                  <select id="conditionPicker"><option value="">Chọn điều kiện cần lọc…</option></select>
+                  <span class="condition-hint">Chọn một điều kiện để nhập giá trị</span>
+                </div>
+                <div id="conditionEditor" class="condition-editor" aria-live="polite"><span class="condition-empty">Chưa có điều kiện đang nhập.</span></div>
+                <div id="conditionChips" class="condition-chips" aria-label="Các điều kiện lọc đã chọn"></div>
+              </div>
+              <div class="advanced-actions">
+                <button class="primary" id="applyAdvancedFilter" type="button">Áp dụng lọc chuyên sâu</button>
+              </div>
+            </div>
+            <p class="filter-result"><span>Tổng giá trị kết quả:</span> <b id="resultTotal"></b></p>
           </form>
-          <p class="filter-result"><span>Tổng giá trị kết quả:</span> <b id="resultTotal"></b></p>
         </section>
 
         <section class="grid-card" aria-label="Danh sách chứng từ">
