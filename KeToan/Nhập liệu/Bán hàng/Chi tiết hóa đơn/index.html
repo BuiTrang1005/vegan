@@ -67,7 +67,7 @@
               </div>
               <div class="field">
                 <label for="invoiceType">Loại hóa đơn</label>
-                <div class="ac"><input id="invoiceType" placeholder="Chọn loại hóa đơn"></div>
+                <select id="invoiceType" aria-label="Loại hóa đơn"></select>
               </div>
               <div class="field">
                 <label for="salesperson">Nhân viên kinh doanh</label>
@@ -259,6 +259,10 @@
             <div class="inv-tabpanel" role="tabpanel" id="panel-accounting" aria-labelledby="tab-accounting" hidden>
               <div id="accountingForm">
                 <p class="inv-hint">Tài khoản theo nghiệp vụ bán hàng. Tài khoản mặc định được điền sẵn, có thể đổi khi cần.</p>
+                <div class="field transaction-account">
+                  <label for="transactionAccount">Tài khoản theo giao dịch <span class="field-hint">(chọn để tự điền tài khoản bên dưới)</span></label>
+                  <div class="ac"><input id="transactionAccount" placeholder="Gõ loại giao dịch hoặc số tài khoản"></div>
+                </div>
                 <div class="inv-grid inv-grid--3">
                   <div class="field">
                     <label for="receivableAccount">Phải thu khách hàng <span class="side-tag">Nợ</span></label>
@@ -1097,7 +1101,28 @@
       displayKey: 'code',
       onSelect: applyDispatch,
     });
-    createPicker('invoiceType', 'invoiceType', 'invoiceTypes', columns.codeName);
+    LedgerMasterData.load('invoiceTypes').then((items) => {
+        document.getElementById('invoiceType').innerHTML = '<option value="">Chọn loại hóa đơn</option>' + items.map((item) => `<option value="${item.code}">${item.name}</option>`).join('');
+      });
+
+      const applyTransactionAccounts = (row) => {
+        const accounts = { receivable: row.receivable, revenue: row.revenue, discount: row.discount, cogs: row.cogs, vatAccount: row.vat };
+        Object.entries(accounts).forEach(([key, code]) => {
+          if (code) pickByCode(key, 'accounts', code);
+          else pickers[key]?.setValue(null);
+        });
+        setNotice(`Đã tự điền tài khoản theo giao dịch: ${row.name}`);
+      };
+
+      new LedgerAutocomplete(document.getElementById('transactionAccount'), {
+        columns: [
+          { key: 'name', label: 'Loại giao dịch', width: 'minmax(0, 1fr)' },
+          { key: 'accountsText', label: 'Tài khoản hạch toán', width: 'minmax(0, 1.4fr)' },
+        ],
+        source: () => LedgerMasterData.load('transactionAccounts'),
+        displayKey: 'name',
+        onSelect: applyTransactionAccounts,
+      });
 
   document.getElementById('chooseDispatch').addEventListener('click', () => {
     const dispatchInput = document.getElementById('dispatchNumber');

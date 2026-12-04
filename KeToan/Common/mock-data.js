@@ -89,11 +89,17 @@
       { code: 'HDBH', name: 'Hóa đơn bán hàng' },
       { code: 'HDXK', name: 'Hóa đơn xuất khẩu' },
       { code: 'HDDC', name: 'Hóa đơn điều chỉnh' },
+      { code: 'HDKTT', name: 'Hóa đơn không thu tiền' },
     ],
     transactionTypes: [
       { code: 'TN', name: 'Bán hàng trong nước' },
       { code: 'XK', name: 'Bán hàng xuất khẩu' },
       { code: 'BT', name: 'Hàng biếu tặng' },
+    ],
+    transactionAccounts: [
+      { code: 'TN', name: 'Bán hàng trong nước', receivable: '13111', revenue: '5111', discount: '5211', cogs: '632', vat: '33311', accountsText: '13111 · 5111 · 5211 · 632 · 33311' },
+      { code: 'XK', name: 'Bán hàng xuất khẩu', receivable: '13111', revenue: '5111', discount: '5211', cogs: '632', vat: '', accountsText: '13111 · 5111 · 5211 · 632 (không thuế GTGT)' },
+      { code: 'BT', name: 'Hàng biếu tặng', receivable: '', revenue: '', discount: '', cogs: '632', vat: '', accountsText: '632 (không doanh thu, không thuế)' },
     ],
     vatRates: [
       { code: '10', name: '10%' },

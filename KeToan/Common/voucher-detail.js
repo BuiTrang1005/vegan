@@ -1,19 +1,7 @@
 (() => {
   const {
-    types,
-    order,
-    AUTOFILL,
-    ACCOUNT_NAMES,
-    esc,
-    formatNumber,
-    formatMoney,
-    formatDate,
-    todayIso,
-    statusTone,
-    prepareRecord,
-    blankLine,
-    nextNumber,
-    toNumber,
+    types, order, AUTOFILL, ACCOUNT_NAMES, PAYMENT_METHODS, esc, formatNumber, formatMoney, formatFx,
+    formatDate, todayIso, statusTone, prepareRecord, blankLine, nextNumber, toNumber,
   } = window.VoucherTypes;
 
   const $ = (selector) => document.querySelector(selector);
@@ -25,7 +13,6 @@
   const mode = source && (requestedMode === 'view' || requestedMode === 'edit') ? requestedMode : 'add';
   const isView = mode === 'view';
   const listPath = '/KeToan/Nhập%20liệu/Bán%20hàng/Chứng%20từ%20bán%20hàng/';
-  const detailPath = location.pathname;
 
   const record = structuredClone(source || type.records[0]);
   if (mode === 'add') {
@@ -35,52 +22,49 @@
     record.header[type.keys.number] = nextNumber(type);
     record.header[type.keys.date] = todayIso();
   }
+  record.payments ??= [];
+  record.related ??= [];
+  record.attachments ??= [];
   prepareRecord(type, record);
 
   const form = $('#recordForm');
   const lineHead = $('#lineHead');
   const lineBody = $('#lineBody');
-  const footEl = $('#lineFoot');
-  const summaryEl = $('#sumList');
+  const lineFoot = $('#lineFoot');
+  const sumList = $('#sumList');
   const tabList = $('#tabList');
   const tabPanels = $('#tabPanels');
-  const numberOf = () => record.header[type.keys.number];
+  const paymentBody = $('#paymentBody');
+  const disabledAttr = isView ? ' disabled' : '';
 
   const notify = (message, tone = 'info') => {
     const notice = $('#detailNotice');
     notice.textContent = message;
     notice.dataset.tone = tone;
     notice.hidden = false;
-    clearTimeout(notify.timer);
-    notify.timer = setTimeout(() => {
-      notice.hidden = true;
-    }, 3600);
+    window.clearTimeout(notify.timer);
+    notify.timer = window.setTimeout(() => { notice.hidden = true; }, 4200);
   };
 
   const normalizeOptions = (options) => options.map((option) => (Array.isArray(option) ? option : [option, option]));
 
   const selectHtml = (attrs, options, current) => {
     const choices = [['', 'Chọn…'], ...normalizeOptions(options)];
-    const optionTags = choices
-      .map(([value, label]) => `<option value="${esc(value)}"${String(value) === String(current ?? '') ? ' selected' : ''}>${esc(label)}</option>`)
-      .join('');
-    return `<select ${attrs}>${optionTags}</select>`;
+    return `<select ${attrs}>${choices.map(([value, label]) => `<option value="${esc(value)}"${String(value) === String(current ?? '') ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
   };
 
   const controlHtml = (item, value, attrs) => {
-    const disabled = isView ? ' disabled' : '';
-    if (item.type === 'select') {
-      return selectHtml(`${attrs}${item.numeric ? ' data-numeric' : ''}${disabled}`, item.options, value);
-    }
-    if (item.type === 'readonly') {
-      return `<input type="text" value="${esc(value)}" ${attrs} readonly tabindex="-1">`;
-    }
+    if (item.type === 'select') return selectHtml(`${attrs}${item.numeric ? ' data-numeric' : ''}${disabledAttr}`, item.options, value);
+    if (item.type === 'check') return `<input type="checkbox" ${attrs}${value ? ' checked' : ''}${disabledAttr}>`;
+    if (item.type === 'readonly') return `<input type="text" value="${esc(value)}" ${attrs} readonly tabindex="-1">`;
     const inputType = item.type === 'number' ? 'number' : item.type === 'date' ? 'date' : 'text';
-    const step = inputType === 'number' ? ' step="any"' : '';
-    return `<input type="${inputType}" value="${esc(value)}" ${attrs}${step}${disabled}>`;
+    return `<input type="${inputType}" value="${esc(value)}" ${attrs}${inputType === 'number' ? ' step="any"' : ''}${disabledAttr}>`;
   };
 
+  const radioHtml = (item, value) => `<fieldset class="field span-2 radio-field"><legend class="field-caption">${esc(item.label)}</legend><div class="radio-cards">${item.options.map((option) => `<label class="radio-card" data-tone="${option.tone}"><input type="radio" name="h-${item.key}" value="${esc(option.value)}" data-h="${item.key}"${String(option.value) === String(value ?? '') ? ' checked' : ''}${disabledAttr}><span class="radio-card-title">${esc(option.label)}</span><span class="radio-card-hint">${esc(option.hint)}</span></label>`).join('')}</div></fieldset>`;
+
   const fieldHtml = (item, value) => {
+    if (item.type === 'radio') return radioHtml(item, value);
     const id = `f-${item.key}`;
     const wrapper = item.span === 2 ? 'field span-2' : 'field';
     const required = item.required ? ' <span class="req" aria-hidden="true">*</span>' : '';
@@ -89,165 +73,156 @@
 
   const fieldGrid = (fields) => `<div class="inv-grid inv-grid--4">${fields.map((item) => fieldHtml(item, record.header[item.key])).join('')}</div>`;
 
+  const renderBanner = () => {
+    const banner = $('#headerBanner');
+    const text = type.banner ? type.banner(record) : '';
+    banner.textContent = text;
+    banner.hidden = !text;
+  };
+
+  const renderHeader = () => {
+    $('#headerFields').innerHTML = type.header.map((item) => fieldHtml(item, record.header[item.key])).join('');
+    renderBanner();
+  };
+
   const documentsHtml = (tab) => {
-    const related = record.related || [];
-    const rows = related
-      .map((doc) => `<tr><th scope="row">${esc(doc.type)}</th><td>${esc(doc.number)}</td><td>${formatDate(doc.date)}</td><td class="num">${formatMoney(doc.amount)}</td><td><span class="doc-status${statusTone(doc.status) === 'success' ? '' : ' is-pending'}">${esc(doc.status)}</span></td></tr>`)
-      .join('');
-    const table = related.length
+    const rows = record.related.map((doc) => `<tr><th scope="row">${esc(doc.type)}</th><td>${esc(doc.number)}</td><td>${formatDate(doc.date)}</td><td class="num">${formatMoney(doc.amount)}</td><td><span class="doc-status${statusTone(doc.status) === 'success' ? '' : ' is-pending'}">${esc(doc.status)}</span></td></tr>`).join('');
+    const table = record.related.length
       ? `<table class="doc-table"><thead><tr><th scope="col">Loại chứng từ</th><th scope="col">Số</th><th scope="col">Ngày</th><th scope="col" class="num">Số tiền</th><th scope="col">Trạng thái</th></tr></thead><tbody>${rows}</tbody></table>`
       : '<p class="inv-hint">Chưa có chứng từ liên quan.</p>';
-    if (!tab.attachments) return table;
-    const files = record.attachments || [];
-    const fileList = files.length
-      ? `<ul class="attachment-list">${files.map((name) => `<li>${esc(name)}</li>`).join('')}</ul>`
-      : '<p class="inv-hint">Chưa đính kèm chứng từ gốc.</p>';
-    const upload = isView
-      ? ''
-      : '<div class="field"><label for="attachmentFile">Đính kèm chứng từ gốc (PDF, ảnh)</label><input id="attachmentFile" type="file" accept=".pdf,image/*" multiple></div>';
-    return `${table}<div class="attachment-box"><h3 class="inv-subhead">Chứng từ gốc lưu trữ</h3>${fileList}${upload}</div>`;
+    const attachments = tab.attachments
+      ? `<div class="attachment-box"><h4 class="inv-subhead">Chứng từ gốc đính kèm</h4>${record.attachments.length ? `<ul class="attachment-list">${record.attachments.map((name) => `<li>${esc(name)}</li>`).join('')}</ul>` : '<p class="inv-hint">Chưa đính kèm chứng từ gốc.</p>'}${isView ? '' : '<div class="field"><label for="attachmentFile">Đính kèm chứng từ gốc (PDF, ảnh)</label><input id="attachmentFile" type="file" accept=".pdf,image/*" multiple></div>'}</div>`
+      : '';
+    return `<h4 class="inv-subhead">Chứng từ liên quan</h4>${table}${attachments}`;
   };
 
   const panelHtml = (tab) => {
-    if (tab.kind === 'accounting') {
-      const fields = tab.fields ? fieldGrid(tab.fields) : '';
-      return `${fields}<p class="inv-hint">Định khoản tự động theo số liệu chứng từ${tab.fields ? ', đổi tài khoản ở trên để cập nhật' : ''}.</p><div class="t-chart" data-accounting-chart></div>`;
-    }
-    if (tab.kind === 'documents') return documentsHtml(tab);
-    return fieldGrid(tab.fields);
+    const parts = [];
+    if (tab.fields) parts.push(fieldGrid(tab.fields));
+    if (tab.accounting) parts.push(`<p class="inv-hint">Định khoản tự động theo số liệu chứng từ${tab.fields ? ', đổi tài khoản ở trên để cập nhật' : ''}.</p><div class="t-chart" data-accounting-chart></div>`);
+    if (tab.documents) parts.push(documentsHtml(tab));
+    return parts.join('');
   };
 
   const renderTabs = () => {
-    tabList.innerHTML = type.tabs
-      .map((tab, index) => `<button type="button" class="inv-tab" role="tab" id="tab-${tab.id}" data-tab="${tab.id}" aria-controls="panel-${tab.id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}">${esc(tab.label)}</button>`)
-      .join('');
-    tabPanels.innerHTML = type.tabs
-      .map((tab, index) => `<div class="inv-tabpanel" role="tabpanel" id="panel-${tab.id}" aria-labelledby="tab-${tab.id}"${index ? ' hidden' : ''}>${panelHtml(tab)}</div>`)
-      .join('');
+    tabList.innerHTML = type.tabs.map((tab, index) => `<button type="button" class="inv-tab" role="tab" id="tab-${tab.id}" data-tab="${tab.id}" aria-controls="panel-${tab.id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}">${esc(tab.label)}</button>`).join('');
+    tabPanels.innerHTML = type.tabs.map((tab, index) => `<div class="inv-tabpanel" role="tabpanel" id="panel-${tab.id}" aria-labelledby="tab-${tab.id}"${index ? ' hidden' : ''}>${panelHtml(tab)}</div>`).join('');
   };
 
-  const chartSide = (title, side, entries) => {
-    const total = entries.reduce((sumValue, entry) => sumValue + toNumber(entry.amount), 0);
-    const items = entries
-      .map((entry) => `<li><span>${esc(entry.account)} · ${esc(entry.label || ACCOUNT_NAMES[entry.account] || '')}</span><b>${formatMoney(entry.amount)}</b></li>`)
-      .join('');
-    return `<section class="t-side t-side--${side}" aria-labelledby="t-${side}"><header class="t-side-title"><h3 id="t-${side}">${title}</h3></header><ul class="t-lines">${items}</ul><p class="t-total"><span>Tổng ${title}</span><b>${formatMoney(total)}</b></p></section>`;
+  const renderLineHead = () => {
+    const groups = [];
+    type.lineColumns.forEach((column) => {
+      const name = column.group ?? '';
+      const last = groups.at(-1);
+      if (last && last.name === name) last.span += 1;
+      else groups.push({ name, span: 1 });
+    });
+    const groupCells = groups.map((group) => `<th scope="colgroup" colspan="${group.span}" class="group-cell">${esc(group.name)}</th>`).join('');
+    const columnCells = type.lineColumns.map((column) => `<th scope="col"${column.cls ? ` class="${column.cls}"` : ''}>${esc(column.label)}</th>`).join('');
+    lineHead.innerHTML = `<tr class="group-row">${groupCells}<th class="col-remove" scope="col"></th></tr><tr>${columnCells}<th class="col-remove" scope="col"><span class="sr-only">Thao tác</span></th></tr>`;
   };
 
-  const refreshAccounting = () => {
-    const chart = $('[data-accounting-chart]');
-    if (!chart) return;
-    const { debit, credit } = type.accounting(record.lines, record.header);
-    chart.innerHTML = chartSide('Nợ', 'debit', debit) + chartSide('Có', 'credit', credit);
+  const calcText = (column, value) => (column.format === 'fx' ? formatFx(value) : formatMoney(value));
+
+  const cellHtml = (column, line, index) => {
+    const cls = column.cls ? ` class="${column.cls}"` : '';
+    if (column.type === 'calc') return `<td${cls}><span data-calc="${column.key}" data-line="${index}">${calcText(column, line[column.key])}</span></td>`;
+    const attrs = `data-l="${index}" data-k="${column.key}" aria-label="${esc(column.label)} dòng ${index + 1}"`;
+    return `<td${cls}>${controlHtml(column, line[column.key], attrs)}</td>`;
   };
 
-  const lineRowHtml = (line, index) => {
-    const cells = type.lineColumns
-      .map((column) => {
-        const cls = column.cls ? ` class="${column.cls}"` : '';
-        if (column.type === 'calc') {
-          return `<td${cls}><span data-calc="${column.key}" data-line="${index}">${formatMoney(line[column.key])}</span></td>`;
-        }
-        const attrs = `data-l="${index}" data-k="${column.key}" aria-label="${esc(column.label)} dòng ${index + 1}"`;
-        return `<td${cls}>${controlHtml(column, line[column.key], attrs)}</td>`;
-      })
-      .join('');
-    const remove = isView
-      ? ''
-      : `<button type="button" class="remove-item" data-remove="${index}" aria-label="Xóa dòng ${index + 1}">×</button>`;
-    return `<tr>${cells}<td class="col-remove">${remove}</td></tr>`;
-  };
+  const lineRowHtml = (line, index) => `<tr>${type.lineColumns.map((column) => cellHtml(column, line, index)).join('')}<td class="col-remove">${isView ? '' : `<button type="button" class="remove-item" data-remove="${index}" aria-label="Xóa dòng ${index + 1}">×</button>`}</td></tr>`;
 
   const renderLines = () => {
-    lineHead.innerHTML = `<tr>${type.lineColumns
-      .map((column) => `<th scope="col"${column.cls ? ` class="${column.cls}"` : ''}>${esc(column.label)}</th>`)
-      .join('')}<th scope="col" class="col-remove"><span class="sr-only">Thao tác</span></th></tr>`;
+    renderLineHead();
     lineBody.innerHTML = record.lines.length
       ? record.lines.map(lineRowHtml).join('')
       : `<tr><td class="line-empty" colspan="${type.lineColumns.length + 1}">Chưa có dòng nào. Nhấn “Thêm dòng” để nhập.</td></tr>`;
   };
 
   const renderFoot = () => {
-    footEl.innerHTML = type
-      .footTotals(record.lines, record.header)
-      .map((total) => `<span class="${total.strong ? 'inv-table-grand' : ''}">${esc(total.label)}<b>${total.plain ? formatNumber(total.value) : formatMoney(total.value)}</b></span>`)
-      .join('');
+    lineFoot.innerHTML = type.footTotals(record).map((item) => `<span class="${item.strong ? 'inv-table-grand' : ''}">${esc(item.label)}<b>${item.plain ? formatNumber(item.value) : formatMoney(item.value)}</b></span>`).join('');
   };
 
   const renderSummary = () => {
-    summaryEl.innerHTML = type
-      .summaryLines(record.lines, record.header)
-      .map((item) => {
-        const value = item.text ?? (item.plain ? formatNumber(item.value) : formatMoney(item.value));
-        return `<div class="sum-line${item.strong ? ' sum-line--total' : ''}"><span>${esc(item.label)}</span><b>${esc(value)}</b></div>`;
-      })
-      .join('');
+    sumList.innerHTML = type.summaryLines(record).map((item) => {
+      const classes = `sum-line${item.strong ? ' sum-line--total' : ''}${item.tone === 'due' ? ' sum-line--due' : ''}`;
+      const value = item.text !== undefined ? esc(item.text) : item.plain ? formatNumber(item.value) : formatMoney(item.value);
+      return `<div class="${classes}"><span>${esc(item.label)}</span><b>${value}</b></div>`;
+    }).join('');
+  };
+
+  const paymentRowHtml = (payment, index) => `<tr><td>${selectHtml(`data-p="${index}" data-pk="method" aria-label="Hình thức thanh toán dòng ${index + 1}"${disabledAttr}`, PAYMENT_METHODS, payment.method)}</td><td class="num"><input type="number" step="any" value="${esc(payment.amount)}" data-p="${index}" data-pk="amount" aria-label="Số tiền dòng ${index + 1}"${disabledAttr}></td><td><input type="text" value="${esc(payment.reference)}" data-p="${index}" data-pk="reference" aria-label="Số chứng từ thanh toán dòng ${index + 1}"${disabledAttr}></td><td class="col-remove">${isView ? '' : `<button type="button" class="remove-item" data-premove="${index}" aria-label="Xóa hình thức ${index + 1}">×</button>`}</td></tr>`;
+
+  const renderPayments = () => {
+    if (!type.payments) return;
+    paymentBody.innerHTML = record.payments.length
+      ? record.payments.map(paymentRowHtml).join('')
+      : '<tr><td class="line-empty" colspan="4">Chưa có hình thức thanh toán.</td></tr>';
+  };
+
+  const chartSide = (title, side, entries = []) => {
+    const total = entries.reduce((sum, entry) => sum + toNumber(entry.amount), 0);
+    const rows = entries.map((entry) => `<li><span>${esc(entry.account)} · ${esc(entry.label ?? ACCOUNT_NAMES[entry.account] ?? '')}</span><b>${formatMoney(entry.amount)}</b></li>`).join('');
+    return `<section class="t-side t-side--${side}" aria-labelledby="t-${side}"><header class="t-side-title"><h3 id="t-${side}">${title}</h3></header><ul class="t-lines">${rows}</ul><p class="t-total"><span>Tổng ${title}</span><b>${formatMoney(total)}</b></p></section>`;
+  };
+
+  const refreshAccounting = () => {
+    const chart = $('[data-accounting-chart]');
+    if (!chart || !type.accounting) return;
+    const { debit, credit } = type.accounting(record);
+    chart.innerHTML = chartSide('Nợ', 'debit', debit) + chartSide('Có', 'credit', credit);
   };
 
   const recalc = () => {
     prepareRecord(type, record);
     lineBody.querySelectorAll('[data-calc]').forEach((node) => {
-      node.textContent = formatMoney(record.lines[Number(node.dataset.line)][node.dataset.calc]);
+      const column = type.lineColumns.find((item) => item.key === node.dataset.calc);
+      node.textContent = calcText(column, record.lines[Number(node.dataset.line)][column.key]);
     });
     renderFoot();
     renderSummary();
     refreshAccounting();
+    renderBanner();
   };
 
   const applyAutofill = (key, value) => {
     const rule = AUTOFILL[key];
     if (!rule) return;
     const partner = rule.list.find((item) => item.name === value);
-    Object.entries(rule.map).forEach(([target, source]) => {
+    Object.entries(rule.map).forEach(([target, sourceKey]) => {
       if (!type.header.some((item) => item.key === target)) return;
-      record.header[target] = partner ? partner[source] : '';
-      $(`#f-${target}`).value = record.header[target];
+      record.header[target] = partner ? partner[sourceKey] : '';
+      const input = $(`#f-${target}`);
+      if (input) input.value = record.header[target];
     });
   };
 
-  const readValue = (element) => (element.type === 'number' || element.dataset.numeric !== undefined
-    ? toNumber(element.value)
-    : element.value);
+  const toValue = (element) => {
+    if (element.type === 'checkbox') return element.checked;
+    if (element.type === 'number' || element.dataset.numeric !== undefined) return toNumber(element.value);
+    return element.value;
+  };
 
-  form.addEventListener('input', (event) => {
-    const element = event.target;
+  const handleChange = (element) => {
     if (element.dataset.h) {
-      record.header[element.dataset.h] = readValue(element);
+      record.header[element.dataset.h] = element.type === 'radio' ? element.value : toValue(element);
       applyAutofill(element.dataset.h, element.value);
     } else if (element.dataset.k) {
-      record.lines[Number(element.dataset.l)][element.dataset.k] = readValue(element);
+      record.lines[Number(element.dataset.l)][element.dataset.k] = toValue(element);
+    } else if (element.dataset.pk) {
+      const payment = record.payments[Number(element.dataset.p)];
+      payment[element.dataset.pk] = element.dataset.pk === 'amount' ? toNumber(element.value) : element.value;
     } else {
       return;
     }
     recalc();
-  });
+  };
 
-  tabList.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-tab]');
-    if (!button) return;
-    tabList.querySelectorAll('[data-tab]').forEach((tab) => {
-      const active = tab === button;
-      tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
-    });
-    tabPanels.querySelectorAll('[role="tabpanel"]').forEach((panel) => {
-      panel.hidden = panel.id !== `panel-${button.dataset.tab}`;
-    });
-  });
-
-  lineBody.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-remove]');
-    if (!button) return;
-    record.lines.splice(Number(button.dataset.remove), 1);
-    renderLines();
-    recalc();
-  });
-
-  $('#addLine').addEventListener('click', () => {
-    record.lines.push(blankLine(type));
-    renderLines();
-    recalc();
-  });
+  const remainingDue = () => {
+    const due = type.summaryLines(record).find((item) => item.tone === 'due');
+    return due ? Math.max(0, due.value) : 0;
+  };
 
   const parseCsv = (text) => {
     const rows = [];
@@ -285,28 +260,86 @@
   };
 
   const downloadCsv = (filename, headers, rows) => {
-    const cell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-    const body = [headers, ...rows].map((items) => items.map(cell).join(',')).join('\r\n');
-    const link = document.createElement('a');
+    const escapeCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const body = [headers, ...rows].map((row) => row.map(escapeCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([`\uFEFF${body}`], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
     link.href = url;
     link.download = filename;
     link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const importableColumns = () => type.lineColumns.filter((column) => column.type !== 'calc');
+  const importColumns = type.lineColumns.filter((column) => column.type !== 'calc');
 
-  $('#downloadTemplate').addEventListener('click', () => {
-    downloadCsv(`${type.numberPrefix}-mau-nhap-chi-tiet.csv`, importableColumns().map((column) => column.label), []);
+  const applyMode = () => {
+    document.title = `${type.label} | VietLedger`;
+    const number = record.header[type.keys.number];
+    $('#typeCrumb').textContent = `NHẬP LIỆU • BÁN HÀNG • ${type.label.toUpperCase()}`;
+    $('#pageTitle').textContent = isView
+      ? `${type.label} ${number}`
+      : mode === 'add'
+        ? `Thêm ${type.label.toLowerCase()}`
+        : `Sửa ${type.label.toLowerCase()} ${number}`;
+    $('#modeBadge').textContent = { add: 'Thêm mới', edit: 'Đang sửa', view: 'Xem' }[mode];
+    $('#typeDescription').textContent = type.description;
+    $('#editRecord').hidden = !isView;
+    $('#saveRecord').hidden = isView;
+    $('#deleteRecord').hidden = mode !== 'edit';
+    $('#addLine').hidden = isView;
+    $('#importLines').hidden = isView || !type.importable;
+    $('#downloadTemplate').hidden = isView || !type.importable;
+    $('#paymentCard').hidden = !type.payments;
+    $('#addPayment').hidden = isView;
+  };
+
+  const activateTab = (tabId) => {
+    tabList.querySelectorAll('[data-tab]').forEach((tab) => {
+      const active = tab.dataset.tab === tabId;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+    });
+    tabPanels.querySelectorAll('[role="tabpanel"]').forEach((panel) => {
+      panel.hidden = panel.id !== `panel-${tabId}`;
+    });
+  };
+
+  tabList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-tab]');
+    if (button) activateTab(button.dataset.tab);
   });
 
-  $('#exportLines').addEventListener('click', () => {
-    downloadCsv(
-      `${numberOf() || 'chi-tiet'}.csv`,
-      type.lineColumns.map((column) => column.label),
-      record.lines.map((line) => type.lineColumns.map((column) => line[column.key])),
-    );
+  form.addEventListener('input', (event) => handleChange(event.target));
+  form.addEventListener('change', (event) => {
+    if (event.target.type === 'radio') handleChange(event.target);
+  });
+
+  $('#addLine').addEventListener('click', () => {
+    record.lines.push(blankLine(type));
+    renderLines();
+    recalc();
+  });
+
+  lineBody.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-remove]');
+    if (!button) return;
+    record.lines.splice(Number(button.dataset.remove), 1);
+    renderLines();
+    recalc();
+  });
+
+  $('#addPayment').addEventListener('click', () => {
+    record.payments.push({ method: 'CK', amount: remainingDue(), reference: '' });
+    renderPayments();
+    recalc();
+  });
+
+  paymentBody.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-premove]');
+    if (!button) return;
+    record.payments.splice(Number(button.dataset.premove), 1);
+    renderPayments();
+    recalc();
   });
 
   $('#importLines').addEventListener('click', () => $('#lineFile').click());
@@ -315,22 +348,23 @@
     const file = event.target.files[0];
     event.target.value = '';
     if (!file) return;
-    const [headers = [], ...dataRows] = parseCsv((await file.text()).replace(/^\uFEFF/, ''));
-    const columns = importableColumns();
-    const positions = columns.map((column) => headers.findIndex((header) => header.trim().toLowerCase() === column.label.toLowerCase()));
+    const text = (await file.text()).replace(/^\uFEFF/, '');
+    const [headers = [], ...dataRows] = parseCsv(text);
+    const positions = importColumns.map((column) => headers.findIndex((header) => header.trim().toLowerCase() === column.label.toLowerCase()));
     if (positions.every((position) => position < 0)) {
       notify('Không nhận diện được cột nào. Hãy tải file mẫu để nhập đúng tên cột.', 'error');
       return;
     }
+    const keyColumn = importColumns[0].key;
     const imported = dataRows
-      .map((cells) => columns.reduce((line, column, index) => {
+      .map((cells) => importColumns.reduce((line, column, index) => {
         const position = positions[index];
         if (position < 0) return line;
         const raw = (cells[position] ?? '').trim();
         line[column.key] = column.type === 'number' || column.numeric ? toNumber(raw.replace(/[^\d-]/g, '')) : raw;
         return line;
       }, blankLine(type)))
-      .filter((line) => String(line[columns[0].key] ?? '').trim());
+      .filter((line) => String(line[keyColumn] ?? '').trim());
     if (!imported.length) {
       notify('File không có dòng hàng hợp lệ.', 'error');
       return;
@@ -341,54 +375,52 @@
     notify(`Đã nhập ${imported.length} dòng từ ${file.name}.`);
   });
 
-  $('#exitRecord').addEventListener('click', () => {
+  $('#downloadTemplate').addEventListener('click', () => {
+    downloadCsv(`${type.numberPrefix}-mau-chi-tiet.csv`, importColumns.map((column) => column.label), []);
+  });
+
+  $('#exportLines').addEventListener('click', () => {
+    const headers = type.lineColumns.map((column) => column.label);
+    const rows = record.lines.map((line) => type.lineColumns.map((column) => line[column.key]));
+    downloadCsv(`${record.header[type.keys.number] || 'chi-tiet'}.csv`, headers, rows);
+  });
+
+  $('#printReport').addEventListener('click', () => {
+    const opened = window.VoucherReport.open(type, record);
+    if (!opened) notify('Trình duyệt đang chặn cửa sổ in. Hãy cho phép pop-up rồi thử lại.', 'error');
+  });
+
+  $('#saveRecord').addEventListener('click', () => {
+    const partnerKey = type.keys.partner;
+    if (!String(record.header[partnerKey] ?? '').trim()) {
+      notify(`Chưa chọn ${type.partnerLabel.toLowerCase()}.`, 'error');
+      return;
+    }
+    const keyColumn = type.lineColumns[0].key;
+    if (!record.lines.some((line) => String(line[keyColumn] ?? '').trim())) {
+      notify(`Cần ít nhất một dòng có ${type.lineColumns[0].label.toLowerCase()}.`, 'error');
+      return;
+    }
+    notify(`Đã lưu ${type.label.toLowerCase()} ${record.header[type.keys.number]} (dữ liệu demo, chưa ghi vào máy chủ).`);
+  });
+
+  $('#deleteRecord').addEventListener('click', () => {
+    if (!window.confirm(`Xóa ${type.label.toLowerCase()} ${record.header[type.keys.number]}?`)) return;
     location.href = `${listPath}?type=${typeKey}`;
   });
 
   $('#editRecord').addEventListener('click', () => {
-    location.href = `${detailPath}?${new URLSearchParams({ type: typeKey, mode: 'edit', id: source.id })}`;
+    location.href = `${location.pathname}?${new URLSearchParams({ type: typeKey, mode: 'edit', id: source.id })}`;
   });
 
-  $('#saveRecord').addEventListener('click', () => {
-    if (!String(record.header[type.keys.partner] ?? '').trim()) {
-      notify(`Chưa chọn ${type.partnerLabel.toLowerCase()}.`, 'error');
-      return;
-    }
-    const itemColumn = type.lineColumns[0];
-    if (!record.lines.some((line) => String(line[itemColumn.key] ?? '').trim())) {
-      notify(`Cần ít nhất một dòng có ${itemColumn.label.toLowerCase()}.`, 'error');
-      return;
-    }
-    notify(`Đã lưu ${type.label.toLowerCase()} ${numberOf()} (dữ liệu demo, chưa ghi vào máy chủ).`);
-  });
-
-  $('#deleteRecord').addEventListener('click', () => {
-    if (!window.confirm(`Xóa ${type.label.toLowerCase()} ${numberOf()}?`)) return;
+  $('#exitRecord').addEventListener('click', () => {
     location.href = `${listPath}?type=${typeKey}`;
   });
 
-  const renderPage = () => {
-    const label = type.label.toLowerCase();
-    document.title = `${type.label} | VietLedger`;
-    $('#typeCrumb').textContent = `NHẬP LIỆU • BÁN HÀNG • ${type.label.toUpperCase()}`;
-    $('#pageTitle').textContent = isView
-      ? `${type.label} ${numberOf()}`
-      : mode === 'add'
-        ? `Thêm ${label}`
-        : `Sửa ${label} ${numberOf()}`;
-    $('#modeBadge').textContent = { add: 'Thêm mới', edit: 'Đang sửa', view: 'Xem' }[mode];
-    $('#typeDescription').textContent = type.description;
-    $('#editRecord').hidden = !isView;
-    $('#saveRecord').hidden = isView;
-    $('#deleteRecord').hidden = mode !== 'edit';
-    $('#addLine').hidden = isView;
-    $('#importLines').hidden = isView || !type.importable;
-    $('#downloadTemplate').hidden = isView || !type.importable;
-  };
-
-  $('#headerFields').innerHTML = type.header.map((item) => fieldHtml(item, record.header[item.key])).join('');
+  renderHeader();
   renderTabs();
   renderLines();
+  renderPayments();
   recalc();
-  renderPage();
+  applyMode();
 })();
